@@ -94,9 +94,3 @@ dependencies {
     commonTestRuntimeOnly 'io.micrometer:micrometer-registry-prometheus'
 
 }
-
-tasks.named('springBoot4Test', Test) {
-    doFirst { Test task ->
-        task.systemProperty 'loggingTest.classpath', task.classpath.asPath
-    }
-}
