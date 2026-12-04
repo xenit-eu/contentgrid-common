@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.event.KeyValuePair;
@@ -72,6 +73,7 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
     }
 
     private static void addAccessMembers(JsonWriter.Members<HttpAccessLog> members) {
+        members.add("server", log -> log.server().name().toLowerCase(Locale.ROOT));
         members.add("requestTime", HttpAccessLog::requestTime);
         members.add("responseStatus", HttpAccessLog::responseStatus);
         members.add("requestMethod", HttpAccessLog::requestMethod);

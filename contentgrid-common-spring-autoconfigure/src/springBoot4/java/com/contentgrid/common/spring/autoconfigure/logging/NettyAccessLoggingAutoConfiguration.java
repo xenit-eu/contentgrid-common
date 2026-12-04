@@ -10,10 +10,9 @@ import org.springframework.boot.reactor.netty.NettyServerCustomizer;
 import org.springframework.context.annotation.Bean;
 import reactor.netty.ReactorNetty;
 import reactor.netty.http.server.HttpServer;
-import reactor.netty.http.server.logging.AccessLog;
 
 /**
- * Adds structured access logging to Boot's Reactor Netty web server.
+ * Adds structured access logging to Boot's main Reactor Netty web server.
  * <p>
  * Access logging stays off unless the JVM property {@code reactor.netty.http.server.accessLogEnabled} is
  * {@code true}. The customizer is only installed when the logging module, Boot's Netty web server support and Reactor
@@ -35,8 +34,7 @@ public class NettyAccessLoggingAutoConfiguration {
             if (!Boolean.getBoolean(ReactorNetty.ACCESS_LOG_ENABLED)) {
                 return server;
             }
-            // The format is constant so request URI braces can never become format placeholders.
-            return server.accessLog(true, args -> AccessLog.create("{}", NettyHttpAccessLog.snapshot(args)));
+            return NettyHttpAccessLog.enable(server, HttpAccessLog.Server.MAIN);
         };
     }
 }

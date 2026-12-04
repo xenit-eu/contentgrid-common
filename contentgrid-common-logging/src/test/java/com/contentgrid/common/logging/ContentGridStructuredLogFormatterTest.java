@@ -73,6 +73,7 @@ class ContentGridStructuredLogFormatterTest {
         var json = readLine(formatter.format(event));
 
         assertThat(json.path("type").asString()).isEqualTo("access");
+        assertThat(json.path("server").asString()).isEqualTo("main");
         assertThat(json.path("timestamp").decimalValue()).isEqualByComparingTo("1662025029.085");
         assertThat(json.path("requestTime").decimalValue()).isEqualByComparingTo("1.021");
         assertThat(json.path("responseStatus").intValue()).isEqualTo(503);

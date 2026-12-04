@@ -16,6 +16,15 @@ public record HttpAccessLog(
         String requestMethod,
         String requestUri,
         @Nullable String request,
-        @Nullable String remoteAddr
+        @Nullable String remoteAddr,
+        Server server
 ) {
+    public HttpAccessLog(BigDecimal timestamp, BigDecimal requestTime, int responseStatus, String requestMethod,
+            String requestUri, @Nullable String request, @Nullable String remoteAddr) {
+        this(timestamp, requestTime, responseStatus, requestMethod, requestUri, request, remoteAddr, Server.MAIN);
+    }
+
+    public enum Server {
+        MAIN, MANAGEMENT
+    }
 }

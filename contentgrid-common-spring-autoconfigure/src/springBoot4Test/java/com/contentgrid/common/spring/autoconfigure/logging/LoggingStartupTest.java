@@ -1,6 +1,7 @@
 package com.contentgrid.common.spring.autoconfigure.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.contentgrid.common.logging.ContentGridStructuredLogFormatter;
 import java.io.File;
@@ -18,8 +19,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -40,6 +44,8 @@ class LoggingStartupTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String REQUEST_URI = "/test?filter=%7Bvalue%7D";
+    private static final String MANAGEMENT_URI = "/actuator/health?probe=management";
+    private static final String MANAGEMENT_ACCESS_LOG_ENABLED = "--contentgrid.logging.access.management.enabled=true";
     private static final String ACCESS_LOG_ENABLED = "-Dreactor.netty.http.server.accessLogEnabled=true";
 
     @TempDir
@@ -49,7 +55,7 @@ class LoggingStartupTest {
     void writesOneAccessRecordWithCompletionTimestampAndRequestDuration() throws Exception {
         Path logFile = this.tempDir.resolve("service.log");
         String stdout = run("netty", false, false, List.of(ACCESS_LOG_ENABLED),
-                "--logging.file.name=" + logFile);
+                "--logging.file.name=" + logFile, MANAGEMENT_ACCESS_LOG_ENABLED);
         var records = stdout.lines().map(JSON::readTree).toList();
         var responseLog = records.stream()
                 .filter(record -> record.path("shortMessage").asString().equals("writing response"))
@@ -60,6 +66,7 @@ class LoggingStartupTest {
                     assertThat(access.path("timestamp").decimalValue())
                             .isGreaterThanOrEqualTo(responseLog.path("timestamp").decimalValue());
                     assertThat(access.path("component").asString()).isEqualTo("logging-smoke");
+                    assertThat(access.path("server").asString()).isEqualTo("main");
                     assertThat(access.path("requestTime").decimalValue()).isGreaterThanOrEqualTo(new BigDecimal("0.200"));
                     assertThat(access.path("responseStatus").intValue()).isEqualTo(202);
                     assertThat(access.path("requestMethod").asString()).isEqualTo("GET");
@@ -67,6 +74,28 @@ class LoggingStartupTest {
                     assertThat(access.path("remoteAddr").asString()).isEqualTo("203.0.113.7");
                 });
         assertThat(logFile).doesNotExist();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,false", "false,true", "true,true"})
+    void logsMainAndManagementPortsIndependently(boolean mainEnabled, boolean managementEnabled) throws Exception {
+        var jvmArgs = mainEnabled ? List.of(ACCESS_LOG_ENABLED) : List.<String>of();
+        var appArgs = managementEnabled ? new String[] { MANAGEMENT_ACCESS_LOG_ENABLED } : new String[0];
+        var records = run("netty-ports", false, false, jvmArgs, appArgs).lines().map(JSON::readTree).toList();
+        var expected = new ArrayList<Tuple>();
+        if (mainEnabled) {
+            expected.add(tuple("main", REQUEST_URI, 202));
+        }
+        if (managementEnabled) {
+            expected.add(tuple("management", MANAGEMENT_URI, 200));
+        }
+
+        assertThat(records).filteredOn(record -> record.path("type").asString().equals("access"))
+                .extracting(record -> record.path("server").asString(), record -> record.path("requestUri").asString(),
+                        record -> record.path("responseStatus").intValue())
+                .containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(records).noneMatch(record -> record.path("loggerName").asString()
+                .equals("reactor.netty.http.server.AccessLog"));
     }
 
     @Test
@@ -104,14 +133,16 @@ class LoggingStartupTest {
 
     @Test
     void optsOutOfStructuredLoggingWithoutDisablingNativeNettyAccessLogging() throws Exception {
-        String stdout = run("netty", false, false, List.of(ACCESS_LOG_ENABLED),
-                "--contentgrid.logging.enabled=false");
+        String stdout = run("netty-ports", false, false, List.of(ACCESS_LOG_ENABLED),
+                "--contentgrid.logging.enabled=false", MANAGEMENT_ACCESS_LOG_ENABLED);
 
         assertThat(stdout).contains(":: Spring Boot ::", "console format=null, banner=null")
                 .doesNotContain("\"type\":\"application\"", "\"type\":\"access\"");
         assertThat(stdout.lines().filter(line -> line.contains("reactor.netty.http.server.AccessLog")).toList())
-                .singleElement().satisfies(line -> assertThat(line).contains("GET " + REQUEST_URI + " HTTP/1.1")
-                        .doesNotContain("HttpAccessLog["));
+                .hasSize(2)
+                .anyMatch(line -> line.contains("GET " + REQUEST_URI + " HTTP/1.1"))
+                .anyMatch(line -> line.contains("GET " + MANAGEMENT_URI + " HTTP/1.1"))
+                .noneMatch(line -> line.contains("HttpAccessLog["));
     }
 
     @Test
@@ -161,7 +192,8 @@ class LoggingStartupTest {
     @EnableAutoConfiguration(excludeName = {
             "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
             "org.springframework.boot.security.autoconfigure.actuate.web.reactive.ReactiveManagementWebSecurityAutoConfiguration",
-            "org.springframework.boot.security.autoconfigure.web.reactive.ReactiveWebSecurityAutoConfiguration"
+            "org.springframework.boot.security.autoconfigure.web.reactive.ReactiveWebSecurityAutoConfiguration",
+            "org.springframework.boot.tomcat.autoconfigure.actuate.web.server.TomcatReactiveManagementContextAutoConfiguration"
     })
     static class Application {
 
@@ -169,7 +201,8 @@ class LoggingStartupTest {
 
         public static void main(String[] args) throws Exception {
             String mode = args[0];
-            boolean netty = mode.equals("netty") || mode.equals("customizer");
+            boolean separatePorts = mode.equals("netty-ports");
+            boolean netty = separatePorts || mode.equals("netty") || mode.equals("customizer");
             var application = new SpringApplication(Application.class);
             application.setWebApplicationType(netty ? WebApplicationType.REACTIVE : WebApplicationType.NONE);
             if (mode.equals("customizer")) {
@@ -181,6 +214,9 @@ class LoggingStartupTest {
             }
             var arguments = new ArrayList<>(List.of("--spring.application.name=logging-smoke", "--server.port=0",
                     "--server.forward-headers-strategy=native"));
+            if (separatePorts) {
+                arguments.add("--management.server.port=0");
+            }
             arguments.addAll(Arrays.asList(args).subList(1, args.length));
             try (var context = application.run(arguments.toArray(String[]::new))) {
                 var environment = context.getEnvironment();
@@ -188,16 +224,27 @@ class LoggingStartupTest {
                         environment.getProperty("spring.main.banner-mode"));
                 if (netty) {
                     int port = ((WebServerApplicationContext) context).getWebServer().getPort();
-                    var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + REQUEST_URI))
-                            .header("Forwarded", "for=203.0.113.7")
-                            .timeout(Duration.ofSeconds(5)).build();
                     try (var client = HttpClient.newHttpClient()) {
-                        int status = client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-                        if (status != 202) {
-                            throw new IllegalStateException("Expected 202, received " + status);
+                        request(client, port, REQUEST_URI, 202);
+                        if (separatePorts) {
+                            int managementPort = environment.getRequiredProperty("local.management.port", Integer.class);
+                            if (managementPort == port) {
+                                throw new IllegalStateException("Expected a separate management port");
+                            }
+                            request(client, managementPort, MANAGEMENT_URI, 200);
                         }
                     }
                 }
+            }
+        }
+
+        private static void request(HttpClient client, int port, String uri, int expectedStatus) throws Exception {
+            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + uri))
+                    .header("Forwarded", "for=203.0.113.7")
+                    .timeout(Duration.ofSeconds(5)).build();
+            int status = client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+            if (status != expectedStatus) {
+                throw new IllegalStateException("Expected " + expectedStatus + " for " + uri + ", received " + status);
             }
         }
 

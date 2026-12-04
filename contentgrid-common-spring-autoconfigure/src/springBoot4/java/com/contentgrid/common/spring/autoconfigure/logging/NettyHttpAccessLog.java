@@ -7,6 +7,8 @@ import java.net.SocketAddress;
 import java.time.ZonedDateTime;
 import org.jspecify.annotations.Nullable;
 import reactor.netty.http.server.ConnectionInformation;
+import reactor.netty.http.server.HttpServer;
+import reactor.netty.http.server.logging.AccessLog;
 import reactor.netty.http.server.logging.AccessLogArgProvider;
 
 /**
@@ -18,7 +20,12 @@ final class NettyHttpAccessLog {
     private NettyHttpAccessLog() {
     }
 
-    static HttpAccessLog snapshot(AccessLogArgProvider args) {
+    static HttpServer enable(HttpServer server, HttpAccessLog.Server listener) {
+        // Keep request data out of the log format string.
+        return server.accessLog(true, args -> AccessLog.create("{}", snapshot(args, listener)));
+    }
+
+    private static HttpAccessLog snapshot(AccessLogArgProvider args, HttpAccessLog.Server listener) {
         return new HttpAccessLog(
                 timestamp(args.accessDateTime()),
                 BigDecimal.valueOf(args.duration(), 3),
@@ -26,7 +33,8 @@ final class NettyHttpAccessLog {
                 text(args.method()),
                 text(args.uri()),
                 request(args),
-                remoteAddr(args.connectionInformation())
+                remoteAddr(args.connectionInformation()),
+                listener
         );
     }
 
