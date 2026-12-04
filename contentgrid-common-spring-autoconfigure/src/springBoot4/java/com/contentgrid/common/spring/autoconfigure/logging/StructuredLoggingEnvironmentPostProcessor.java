@@ -14,10 +14,12 @@ import org.springframework.util.ClassUtils;
  * Supplies logging defaults before logging is initialized.
  * <p>
  * The defaults are added as the lowest-priority property source so explicit application properties win. A consumer
- * Logback configuration resource is never replaced by the packaged configuration. The logging module is optional: when
- * it is absent no defaults are installed at all.
+ * Logback configuration resource is never replaced by the packaged configuration. No defaults are installed if the
+ * logging module is absent or {@value #ENABLED_PROPERTY} is {@code false}.
  */
 public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
+
+    static final String ENABLED_PROPERTY = "contentgrid.logging.enabled";
 
     private static final String DEFAULTS_PROPERTY_SOURCE = "contentgrid-logging-defaults";
 
@@ -33,6 +35,9 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        if ("false".equalsIgnoreCase(environment.getProperty(ENABLED_PROPERTY))) {
+            return;
+        }
         ClassLoader classLoader = application.getClassLoader();
         // The class is checked by name so an absent logging module cannot cause a linkage failure.
         if (!ClassUtils.isPresent(STRUCTURED_LOG_FORMATTER, classLoader)) {

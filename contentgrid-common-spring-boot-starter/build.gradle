@@ -18,4 +18,5 @@ dependencies {
             requireFeature("spring-boot-4")
         }
     }
+    springBoot4RuntimeOnly project(':contentgrid-common-logging')
 }

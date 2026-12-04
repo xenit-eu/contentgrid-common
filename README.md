@@ -21,58 +21,44 @@ dependencies {
 
 ### Structured logging
 
-The `contentgrid-common-logging` module provides stdout-only newline-delimited JSON logging for Spring Boot 4 services
-that use Logback. It contains the `ContentGridStructuredLogFormatter`, the Netty-independent `HttpAccessLog` record and
-the packaged `logback-spring.xml`, but no auto-configuration, environment post-processing or logging defaults of its
-own.
+The Spring Boot 4 variant of `contentgrid-common-spring-boot-starter` configures stdout-only newline-delimited JSON
+logging for services using Logback. No additional dependency is needed. The Boot 3 starter is unchanged.
 
-The automatic logging defaults are owned by the Spring Boot 4 variant of `contentgrid-common-spring-autoconfigure`.
-Adopt them by depending on the logging module next to that artifact (or next to the existing starter):
+Set `contentgrid.logging.enabled=false` to opt out of the ContentGrid logging defaults and the structured Netty
+access-log customizer.
 
-```groovy
-dependencies {
-    implementation 'com.contentgrid.common:contentgrid-common-logging:0.1.6-SNAPSHOT'
-    implementation('com.contentgrid.common:contentgrid-common-spring-autoconfigure:0.1.6-SNAPSHOT') {
-        capabilities {
-            requireFeature('spring-boot-4')
-        }
-    }
-}
-```
-
-When the logging module is absent, the autoconfigure artifact installs no logging defaults and does not load the
-formatter or the access record. When both are on the classpath, a low-priority `EnvironmentPostProcessor` supplies
-these defaults before logging is initialized:
+The Boot 4 starter supplies these defaults before logging is initialized:
 
 - `logging.structured.format.console=com.contentgrid.common.logging.ContentGridStructuredLogFormatter`
 - `logging.config=classpath:com/contentgrid/common/logging/logback-spring.xml`
 - `spring.main.banner-mode=off`
 
 The packaged Logback configuration writes structured records to stdout only. Properties such as `logging.file.name` do
-not add a file appender. Application settings, including those supplied via `SpringApplication.setDefaultProperties`,
-override these fallbacks. An existing consumer `logback-test.xml`, `logback.xml` or `logback-spring.xml` is not replaced
-by the packaged configuration. When Logback is absent, no Logback-specific defaults are installed.
+not add a file appender. An existing `logback-test.xml`, `logback.xml` or `logback-spring.xml` is not replaced by the
+packaged configuration. When Logback is absent, no Logback-specific defaults are installed.
 
 The `component` field is taken from `spring.application.name`; it is omitted when that property is absent. Application
 records contain `timestamp` (numeric Unix seconds with millisecond precision), `type`, `loggerName`, `severity`, `thread`,
 `shortMessage`, `fullMessage`, and nested MDC/key-value `context` fields. Source location and caller data are never
 collected. `fullMessage` includes the complete throwable, cause and suppressed chain.
 
-Access logging is installed by an optional auto-configuration in the Spring Boot 4 autoconfigure artifact that is only
-applied when the logging module, Spring Boot's Reactor Netty web server support and Reactor Netty itself are on the
-classpath. Reactor Netty is a compile-only dependency of that artifact, so servlet services do not inherit Netty or its
-configuration. Access logging is disabled by default and is enabled with the JVM property
-`reactor.netty.http.server.accessLogEnabled=true`. When disabled, the customizer leaves the server unchanged. When
-enabled, one `type=access` record is written when the response write completes, with the same JSON encoding conventions
-as application records: `timestamp` (the log event time), `type`, `component`,
-`requestTime` (seconds with millisecond precision), `responseStatus`, `requestMethod`, `requestUri` (the original
+#### Access logging (Reactor Netty only)
+
+**Tomcat is not supported by this access-log integration.** Tomcat services such as Appserver can still use the JSON
+application logging described above.
+
+The starter does not pull in Reactor Netty. The customizer runs only when Reactor Netty and Boot's Reactor Netty server
+support are present and ContentGrid logging is enabled.
+
+Enable access logging with `-Dreactor.netty.http.server.accessLogEnabled=true`. It is off by default; when disabled, the
+customizer leaves the server unchanged. When enabled, one `type=access` JSON record is written when the response write
+completes. Fields include `timestamp` (the log event time), `type`, `component`, `requestTime` (seconds with millisecond
+precision), `responseStatus`, `requestMethod`, `requestUri` (the original
 request URI, query string included), `request` (method, URI and protocol) and `remoteAddr` (the client host address
 without port, or the forwarded address when request forwarding is enabled).
 
 An application can replace the Netty customizer by declaring its own `NettyServerCustomizer` bean named
 `accessLogServerCustomizer`. Unrelated `NettyServerCustomizer` beans do not prevent it from being installed.
-
-The existing `contentgrid-common-spring-boot-starter` is unaffected and does not include this module.
 
 ### Actuator security
 
