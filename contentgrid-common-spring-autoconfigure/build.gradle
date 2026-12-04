@@ -82,7 +82,7 @@ dependencies {
 
     springBoot4TestImplementation 'org.springframework.boot:spring-boot-webmvc-test'
 
-    // StructuredLoggingEnvironmentPostProcessorTest, NettyAccessLoggingAutoConfigurationTest
+    // Boot startup and optional Netty integration tests
     springBoot4TestImplementation project(':contentgrid-common-logging')
     springBoot4TestImplementation 'org.springframework.boot:spring-boot-reactor-netty'
     springBoot4TestImplementation 'io.projectreactor.netty:reactor-netty-http'
@@ -92,4 +92,10 @@ dependencies {
     // For actuator endpoint security test; so the prometheus endpoint is available
     commonTestRuntimeOnly 'io.micrometer:micrometer-registry-prometheus'
 
+}
+
+tasks.named('springBoot4Test', Test) {
+    doFirst { Test task ->
+        task.systemProperty 'loggingTest.classpath', task.classpath.asPath
+    }
 }

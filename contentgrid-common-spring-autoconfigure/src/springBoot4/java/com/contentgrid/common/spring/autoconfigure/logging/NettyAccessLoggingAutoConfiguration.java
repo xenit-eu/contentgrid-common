@@ -29,12 +29,12 @@ public class NettyAccessLoggingAutoConfiguration {
     @Bean(name = ACCESS_LOG_SERVER_CUSTOMIZER_BEAN_NAME)
     @ConditionalOnMissingBean(name = ACCESS_LOG_SERVER_CUSTOMIZER_BEAN_NAME)
     NettyServerCustomizer accessLogServerCustomizer() {
-        // The format is constant so request URI braces can never become format placeholders.
-        return server -> server.accessLog(accessLogEnabled(),
-                args -> AccessLog.create("{}", NettyHttpAccessLog.snapshot(args)));
-    }
-
-    private static boolean accessLogEnabled() {
-        return Boolean.parseBoolean(System.getProperty(ReactorNetty.ACCESS_LOG_ENABLED, "false"));
+        return server -> {
+            if (!Boolean.getBoolean(ReactorNetty.ACCESS_LOG_ENABLED)) {
+                return server;
+            }
+            // The format is constant so request URI braces can never become format placeholders.
+            return server.accessLog(true, args -> AccessLog.create("{}", NettyHttpAccessLog.snapshot(args)));
+        };
     }
 }

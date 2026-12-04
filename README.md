@@ -49,9 +49,9 @@ these defaults before logging is initialized:
 - `spring.main.banner-mode=off`
 
 The packaged Logback configuration writes structured records to stdout only. Properties such as `logging.file.name` do
-not add a file appender. Explicit application properties override the defaults, and an existing consumer
-`logback-test.xml`, `logback.xml` or `logback-spring.xml` is left in place instead of being replaced by the packaged
-configuration. When Logback is absent, no Logback-specific defaults are installed.
+not add a file appender. Application settings, including those supplied via `SpringApplication.setDefaultProperties`,
+override these fallbacks. An existing consumer `logback-test.xml`, `logback.xml` or `logback-spring.xml` is not replaced
+by the packaged configuration. When Logback is absent, no Logback-specific defaults are installed.
 
 The `component` field is taken from `spring.application.name`; it is omitted when that property is absent. Application
 records contain `timestamp` (numeric Unix seconds with millisecond precision), `type`, `loggerName`, `severity`, `thread`,
@@ -62,14 +62,15 @@ Access logging is installed by an optional auto-configuration in the Spring Boot
 applied when the logging module, Spring Boot's Reactor Netty web server support and Reactor Netty itself are on the
 classpath. Reactor Netty is a compile-only dependency of that artifact, so servlet services do not inherit Netty or its
 configuration. Access logging is disabled by default and is enabled with the JVM property
-`reactor.netty.http.server.accessLogEnabled=true`. Enabled, it writes one `type=access` record when the response write
-completes, with the same JSON encoding conventions as the application records: `timestamp`, `type`, `component`,
+`reactor.netty.http.server.accessLogEnabled=true`. When disabled, the customizer leaves the server unchanged. When
+enabled, one `type=access` record is written when the response write completes, with the same JSON encoding conventions
+as application records: `timestamp` (the log event time), `type`, `component`,
 `requestTime` (seconds with millisecond precision), `responseStatus`, `requestMethod`, `requestUri` (the original
 request URI, query string included), `request` (method, URI and protocol) and `remoteAddr` (the client host address
 without port, or the forwarded address when request forwarding is enabled).
 
 An application can replace the Netty customizer by declaring its own `NettyServerCustomizer` bean named
-`accessLogServerCustomizer`; other `NettyServerCustomizer` beans are unaffected and access logging stays installed.
+`accessLogServerCustomizer`. Unrelated `NettyServerCustomizer` beans do not prevent it from being installed.
 
 The existing `contentgrid-common-spring-boot-starter` is unaffected and does not include this module.
 

@@ -6,7 +6,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Immutable snapshot of a completed HTTP request for access logging.
  * <p>
- * The record only uses Java types so it can be loaded without Reactor Netty.
+ * The record only uses Java types so it can be loaded without Reactor Netty. Its timestamp is the request arrival
+ * time in Unix seconds; the formatter uses the log event's time for the JSON timestamp.
  */
 public record HttpAccessLog(
         BigDecimal timestamp,

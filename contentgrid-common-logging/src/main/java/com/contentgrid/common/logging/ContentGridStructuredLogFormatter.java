@@ -23,7 +23,7 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
 
     private final JsonWriter<ILoggingEvent> jsonWriter;
 
-    private final JsonWriter<HttpAccessLog> accessJsonWriter;
+    private final JsonWriter<AccessEvent> accessJsonWriter;
 
     public ContentGridStructuredLogFormatter(Environment environment) {
         String applicationName = environment.getProperty("spring.application.name");
@@ -31,16 +31,19 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
         this.jsonWriter = JsonWriter
                 .<ILoggingEvent>of(members -> addApplicationMembers(members, component))
                 .withNewLineAtEnd();
-        this.accessJsonWriter = JsonWriter
-                .<HttpAccessLog>of(members -> addAccessMembers(members, component))
-                .withNewLineAtEnd();
+        this.accessJsonWriter = JsonWriter.<AccessEvent>of(members -> {
+            members.add("timestamp", AccessEvent::timestamp);
+            members.add("type", "access");
+            members.add("component", component).whenNotNull();
+            members.from(AccessEvent::request).usingMembers(ContentGridStructuredLogFormatter::addAccessMembers);
+        }).withNewLineAtEnd();
     }
 
     @Override
     public String format(ILoggingEvent event) {
         HttpAccessLog accessLog = accessLog(event);
         if (accessLog != null) {
-            return this.accessJsonWriter.writeToString(accessLog);
+            return this.accessJsonWriter.writeToString(new AccessEvent(timestamp(event), accessLog));
         }
         return this.jsonWriter.writeToString(event);
     }
@@ -57,7 +60,7 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
     }
 
     private static void addApplicationMembers(JsonWriter.Members<ILoggingEvent> members, @Nullable String component) {
-        members.add("timestamp", event -> BigDecimal.valueOf(event.getTimeStamp(), 3));
+        members.add("timestamp", ContentGridStructuredLogFormatter::timestamp);
         members.add("type", "application");
         members.add("component", component).whenNotNull();
         members.add("loggerName", ILoggingEvent::getLoggerName);
@@ -68,16 +71,20 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
         members.add("context", ContentGridStructuredLogFormatter::context).whenNotEmpty();
     }
 
-    private static void addAccessMembers(JsonWriter.Members<HttpAccessLog> members, @Nullable String component) {
-        members.add("timestamp", HttpAccessLog::timestamp);
-        members.add("type", "access");
-        members.add("component", component).whenNotNull();
+    private static void addAccessMembers(JsonWriter.Members<HttpAccessLog> members) {
         members.add("requestTime", HttpAccessLog::requestTime);
         members.add("responseStatus", HttpAccessLog::responseStatus);
         members.add("requestMethod", HttpAccessLog::requestMethod);
         members.add("requestUri", HttpAccessLog::requestUri);
         members.add("request", HttpAccessLog::request).whenNotNull();
         members.add("remoteAddr", HttpAccessLog::remoteAddr).whenNotNull();
+    }
+
+    private static BigDecimal timestamp(ILoggingEvent event) {
+        return BigDecimal.valueOf(event.getTimeStamp(), 3);
+    }
+
+    private record AccessEvent(BigDecimal timestamp, HttpAccessLog request) {
     }
 
     private static String fullMessage(ILoggingEvent event) {

@@ -19,11 +19,11 @@ import org.springframework.util.ClassUtils;
  */
 public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
-    static final String DEFAULTS_PROPERTY_SOURCE = "contentgrid-logging-defaults";
+    private static final String DEFAULTS_PROPERTY_SOURCE = "contentgrid-logging-defaults";
 
-    static final String STRUCTURED_LOG_FORMATTER = "com.contentgrid.common.logging.ContentGridStructuredLogFormatter";
+    private static final String STRUCTURED_LOG_FORMATTER = "com.contentgrid.common.logging.ContentGridStructuredLogFormatter";
 
-    static final String PACKAGED_LOGGING_CONFIGURATION =
+    private static final String PACKAGED_LOGGING_CONFIGURATION =
             "classpath:com/contentgrid/common/logging/logback-spring.xml";
 
     private static final String LOGBACK_LOGGER_CLASS = "ch.qos.logback.classic.Logger";
@@ -31,31 +31,26 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
     private static final List<String> STANDARD_LOGGING_CONFIGURATIONS = List.of(
             "logback-test.xml", "logback.xml", "logback-spring.xml");
 
-    private final ClassLoader classLoader;
-
-    public StructuredLoggingEnvironmentPostProcessor() {
-        this(defaultClassLoader());
-    }
-
-    StructuredLoggingEnvironmentPostProcessor(ClassLoader classLoader) {
-        this.classLoader = classLoader;
-    }
-
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        ClassLoader classLoader = application.getClassLoader();
         // The class is checked by name so an absent logging module cannot cause a linkage failure.
-        if (!ClassUtils.isPresent(STRUCTURED_LOG_FORMATTER, this.classLoader)) {
+        if (!ClassUtils.isPresent(STRUCTURED_LOG_FORMATTER, classLoader)) {
             return;
         }
         Map<String, Object> defaults = new LinkedHashMap<>();
         defaults.put("spring.main.banner-mode", "off");
-        if (ClassUtils.isPresent(LOGBACK_LOGGER_CLASS, this.classLoader)) {
+        if (ClassUtils.isPresent(LOGBACK_LOGGER_CLASS, classLoader)) {
             defaults.put("logging.structured.format.console", STRUCTURED_LOG_FORMATTER);
-            if (!hasConsumerLoggingConfiguration()) {
+            if (!hasConsumerLoggingConfiguration(classLoader)) {
                 defaults.put("logging.config", PACKAGED_LOGGING_CONFIGURATION);
             }
         }
-        environment.getPropertySources().addLast(new MapPropertySource(DEFAULTS_PROPERTY_SOURCE, defaults));
+        // Boot moves its programmatic defaults to the end after this callback. Supply only missing values.
+        defaults.keySet().removeIf(environment::containsProperty);
+        if (!defaults.isEmpty()) {
+            environment.getPropertySources().addLast(new MapPropertySource(DEFAULTS_PROPERTY_SOURCE, defaults));
+        }
     }
 
     @Override
@@ -63,13 +58,8 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
         return Ordered.LOWEST_PRECEDENCE;
     }
 
-    private boolean hasConsumerLoggingConfiguration() {
+    private static boolean hasConsumerLoggingConfiguration(ClassLoader classLoader) {
         return STANDARD_LOGGING_CONFIGURATIONS.stream()
-                .anyMatch(configuration -> this.classLoader.getResource(configuration) != null);
-    }
-
-    private static ClassLoader defaultClassLoader() {
-        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-        return classLoader != null ? classLoader : StructuredLoggingEnvironmentPostProcessor.class.getClassLoader();
+                .anyMatch(configuration -> classLoader.getResource(configuration) != null);
     }
 }
