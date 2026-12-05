@@ -19,6 +19,55 @@ dependencies {
 
 ## Conventions
 
+### Structured logging
+
+The Spring Boot 4 variant of `contentgrid-common-spring-boot-starter` configures stdout-only newline-delimited JSON
+logging for services using Logback. No additional dependency is needed. The Boot 3 starter is unchanged.
+
+Set `contentgrid.logging.enabled=false` to opt out of the ContentGrid logging defaults and structured Netty access logging.
+
+The Boot 4 starter supplies these defaults before logging is initialized:
+
+- `logging.structured.format.console=com.contentgrid.common.logging.ContentGridStructuredLogFormatter`
+- `logging.config=classpath:com/contentgrid/common/logging/logback-spring.xml`
+- `spring.main.banner-mode=off`
+
+The packaged Logback configuration writes structured records to stdout only. Properties such as `logging.file.name` do
+not add a file appender. An existing `logback-test.xml`, `logback.xml` or `logback-spring.xml` is not replaced by the
+packaged configuration. When Logback is absent, no Logback-specific defaults are installed.
+
+The `component` field is taken from `spring.application.name`; it is omitted when that property is absent. Application
+records contain `timestamp` (numeric Unix seconds with millisecond precision), `type`, `loggerName`, `severity`, `thread`,
+`shortMessage`, `fullMessage`, and nested MDC/key-value `context` fields. Source location and caller data are never
+collected. `fullMessage` includes the complete throwable, cause and suppressed chain.
+
+#### Access logging (Reactor Netty only)
+
+**Tomcat is not supported by this access-log integration.** Tomcat services such as Appserver can still use the JSON
+application logging described above.
+
+The starter does not pull in Reactor Netty. The integration requires Reactor Netty, Boot's Reactor Netty server support,
+and ContentGrid logging to be enabled.
+
+Access logging is off by default. Enable each port independently:
+
+| Port | Setting | JSON `server` field |
+| --- | --- | --- |
+| Main | JVM option `-Dreactor.netty.http.server.accessLogEnabled=true` | `main` |
+| Separate Actuator management port | Spring property `contentgrid.logging.access.management.enabled=true` | `management` |
+
+When both share a port, only the main setting applies, including for Actuator requests. With ContentGrid logging active,
+the main JVM flag does not enable logging on a separate management port. Setting `contentgrid.logging.enabled=false`
+leaves native Netty access logging unchanged.
+
+One `type=access` JSON record is written when the response write completes. It includes `server`, `timestamp` (the log
+event time), `component`, `requestTime` (seconds with millisecond precision), `responseStatus`, `requestMethod`,
+`requestUri` (the original URI including its query string), `request` (method, URI and protocol), and `remoteAddr`
+(client host address without port, or the forwarded address when request forwarding is enabled).
+
+An application can replace the main-port customizer by declaring its own `NettyServerCustomizer` bean named
+`accessLogServerCustomizer`. Unrelated `NettyServerCustomizer` beans do not prevent it from being installed.
+
 ### Actuator security
 
 Allows some actuator endpoints through spring-security.
