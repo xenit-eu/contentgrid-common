@@ -33,6 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
                 "management.server.address=127.0.0.1",
                 "management.server.port=0",
                 "management.endpoints.web.exposure.include=info",
+                "contentgrid.logging.access.main.enabled=true",
                 "contentgrid.logging.access.management.enabled=true"
         })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -48,7 +49,7 @@ class ManagementAccessLoggingTest {
     Environment environment;
 
     @Test
-    void emitsStructuredAccessLogFromSeparateManagementServer() throws Exception {
+    void emitsStructuredAccessLogsFromBothServers() throws Exception {
         assertThat(this.environment.getProperty("logging.config"))
                 .as("let Boot discover logback-test-spring.xml")
                 .isNull();
@@ -65,24 +66,29 @@ class ManagementAccessLoggingTest {
         appender.start();
         logger.addAppender(appender);
         try (var client = HttpClient.newHttpClient()) {
-            String path = "/actuator/info";
-            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.managementPort + path))
-                    .timeout(Duration.ofSeconds(10)).build();
-            assertThat(client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
-
-            // Netty emits the access event on its event loop after writing the response.
-            var event = events.poll(10, TimeUnit.SECONDS);
-            assertThat(event).as("access event from the management server").isNotNull();
-            var formatter = new ContentGridStructuredLogFormatter(this.environment);
-            var record = JsonMapper.builder().build().readTree(formatter.format(event));
-            assertThat(record.path("type").asString()).isEqualTo("access");
-            assertThat(record.path("server").asString()).isEqualTo("management");
-            assertThat(record.path("requestUri").asString()).isEqualTo(path);
-            assertThat(record.path("responseStatus").intValue()).isEqualTo(200);
+            assertAccessRecord(client, events, this.managementPort, "/actuator/info", 200, "management");
+            assertAccessRecord(client, events, this.mainPort, "/missing", 404, "main");
         } finally {
             logger.detachAppender(appender);
             appender.stop();
         }
+    }
+
+    private void assertAccessRecord(HttpClient client, LinkedBlockingQueue<ILoggingEvent> events,
+            int port, String path, int status, String listener) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .timeout(Duration.ofSeconds(10)).build();
+        assertThat(client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(status);
+
+        // Netty emits the access event on its event loop after writing the response.
+        var event = events.poll(10, TimeUnit.SECONDS);
+        assertThat(event).as("access event from the %s server", listener).isNotNull();
+        var formatter = new ContentGridStructuredLogFormatter(this.environment);
+        var record = JsonMapper.builder().build().readTree(formatter.format(event));
+        assertThat(record.path("type").asString()).isEqualTo("access");
+        assertThat(record.path("server").asString()).isEqualTo(listener);
+        assertThat(record.path("requestUri").asString()).isEqualTo(path);
+        assertThat(record.path("responseStatus").intValue()).isEqualTo(status);
     }
 
     @Configuration(proxyBeanMethods = false)

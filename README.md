@@ -21,53 +21,41 @@ dependencies {
 
 ### Structured logging
 
-The Spring Boot 4 variant of `contentgrid-common-spring-boot-starter` configures stdout-only newline-delimited JSON
-logging for services using Logback. No additional dependency is needed. The Boot 3 starter is unchanged.
-
-Set `contentgrid.logging.enabled=false` to opt out of the ContentGrid logging defaults and structured Netty access logging.
-
-The Boot 4 starter supplies these defaults before logging is initialized:
-
-- `logging.structured.format.console=com.contentgrid.common.logging.ContentGridStructuredLogFormatter`
-- `logging.config=classpath:com/contentgrid/common/logging/logback-spring.xml`
-- `spring.main.banner-mode=off`
-
-The packaged Logback configuration writes structured records to stdout only. Properties such as `logging.file.name` do
-not add a file appender. It does not replace an existing `logback-test.xml`, `logback-test-spring.xml`, `logback.xml`, or
-`logback-spring.xml`. An explicitly empty `logging.structured.format.console` leaves Logback configuration selection to
-Boot. When Logback is absent, no Logback-specific defaults are installed.
-
-The `component` field is taken from `spring.application.name`; it is omitted when that property is absent. Application
-records contain `timestamp` (numeric Unix seconds with millisecond precision), `type`, `loggerName`, `severity`, `thread`,
-`shortMessage`, `fullMessage`, and nested MDC/key-value `context` fields. Source location and caller data are never
-collected. `fullMessage` includes the complete throwable, cause and suppressed chain.
+The Boot 4 starter writes one JSON record per line to stdout by default when using Logback. No extra dependency is
+needed. Existing Logback configuration and explicit logging settings take precedence. Set
+`contentgrid.logging.enabled=false` to opt out. Boot 3 is unchanged.
 
 #### Access logging (Reactor Netty only)
 
-**Tomcat is not supported by this access-log integration.** Tomcat services such as Appserver can still use the JSON
-application logging described above.
+Structured access logs are off by default and are not supported on Tomcat (yet). Enable each Reactor Netty port separately:
 
-The starter does not pull in Reactor Netty. The integration requires Reactor Netty, Boot's Reactor Netty server support,
-and ContentGrid logging to be enabled.
+- **Main:** `contentgrid.logging.access.main.enabled=true`
+- **Separate Actuator management port:** `contentgrid.logging.access.management.enabled=true`
 
-Access logging is off by default. Enable each port independently:
+These Spring properties control access logging independently of Netty's JVM flag while ContentGrid logging is enabled.
+Each completed response produces one access record on an enabled port. If both share a port, only the main setting
+applies.
 
-| Port | Setting | JSON `server` field |
+#### JSON fields
+
+| Field | Records | Description |
 | --- | --- | --- |
-| Main | JVM option `-Dreactor.netty.http.server.accessLogEnabled=true` | `main` |
-| Separate Actuator management port | Spring property `contentgrid.logging.access.management.enabled=true` | `management` |
-
-When both share a port, only the main setting applies, including for Actuator requests. With ContentGrid logging active,
-the main JVM flag does not enable logging on a separate management port. Setting `contentgrid.logging.enabled=false`
-leaves native Netty access logging unchanged.
-
-One `type=access` JSON record is written when the response write completes. It includes `server`, `timestamp` (the log
-event time), `component`, `requestTime` (seconds with millisecond precision), `responseStatus`, `requestMethod`,
-`requestUri` (the original URI including its query string), `request` (method, URI and protocol), and `remoteAddr`
-(client host address without port, or the forwarded address when request forwarding is enabled).
-
-An application can replace the main-port customizer by declaring its own `NettyServerCustomizer` bean named
-`accessLogServerCustomizer`. Unrelated `NettyServerCustomizer` beans do not prevent it from being installed.
+| `timestamp` | Both | Log event time as Unix seconds, with millisecond precision. |
+| `type` | Both | `application` or `access`. |
+| `component` | Both | `spring.application.name`, if set. |
+| `loggerName` | Application | Logger name. |
+| `severity` | Application | Log level: "TRACE", "DEBUG", "INFO", "WARN", "ERROR" or "FATAL"|
+| `thread` | Application | Thread name. |
+| `shortMessage` | Application | Formatted message without the stack trace. |
+| `fullMessage` | Application | Formatted message, including any exception, causes, and suppressed exceptions. |
+| `context` | Application | Nested key-value context, such as trace IDs, when present. |
+| `server` | Access | `main` or `management`, identifying the listener. |
+| `requestTime` | Access | Request duration in seconds, with millisecond precision. |
+| `responseStatus` | Access | HTTP status code as an integer. |
+| `requestMethod` | Access | HTTP method. |
+| `requestUri` | Access | Original request URI, including the query string. |
+| `request` | Access | Request line (method, URI, and protocol), when available. |
+| `remoteAddr` | Access | Client address without port, using the forwarded address if enabled. Omitted if unavailable. |
 
 ### Actuator security
 

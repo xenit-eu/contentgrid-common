@@ -20,9 +20,9 @@ final class NettyHttpAccessLog {
     private NettyHttpAccessLog() {
     }
 
-    static HttpServer enable(HttpServer server, HttpAccessLog.Server listener) {
-        // Keep request data out of the log format string.
-        return server.accessLog(true, args -> AccessLog.create("{}", snapshot(args, listener)));
+    static HttpServer configure(HttpServer server, boolean enabled, HttpAccessLog.Server listener) {
+        // Override Netty's global default even when disabled. Keep request data out of the format string.
+        return server.accessLog(enabled, args -> AccessLog.create("{}", snapshot(args, listener)));
     }
 
     private static HttpAccessLog snapshot(AccessLogArgProvider args, HttpAccessLog.Server listener) {

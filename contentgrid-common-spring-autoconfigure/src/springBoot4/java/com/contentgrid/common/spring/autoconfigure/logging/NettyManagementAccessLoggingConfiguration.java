@@ -23,9 +23,7 @@ class NettyManagementAccessLoggingConfiguration {
     @Bean
     WebServerFactoryCustomizer<NettyReactiveWebServerFactory> managementAccessLogCustomizer(Environment environment) {
         boolean enabled = environment.getProperty("contentgrid.logging.access.management.enabled", Boolean.class, false);
-        // Netty's JVM flag is global. Apply the management setting even when false so it cannot inherit that flag.
-        return factory -> factory.addServerCustomizers(server -> enabled
-                ? NettyHttpAccessLog.enable(server, HttpAccessLog.Server.MANAGEMENT)
-                : server.accessLog(false));
+        return factory -> factory.addServerCustomizers(server ->
+                NettyHttpAccessLog.configure(server, enabled, HttpAccessLog.Server.MANAGEMENT));
     }
 }
