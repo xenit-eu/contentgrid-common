@@ -48,7 +48,7 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
     }
 
     private static @Nullable HttpAccessLog accessLog(ILoggingEvent event) {
-        if (!HttpAccessLog.LOGGER_NAME.equals(event.getLoggerName())) {
+        if (!HttpAccessLog.CONTENTGRID_ACCESS_LOGGER.equals(event.getLoggerName())) {
             return null;
         }
         List<KeyValuePair> keyValuePairs = event.getKeyValuePairs();

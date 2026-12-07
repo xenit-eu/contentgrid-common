@@ -3,6 +3,7 @@ package com.contentgrid.common.spring.autoconfigure.logging;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.Ordered;
@@ -36,7 +37,7 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
             "logback-test.xml", "logback-test-spring.xml", "logback.xml", "logback-spring.xml");
 
     @Override
-    public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+    public void postProcessEnvironment(ConfigurableEnvironment environment, @NonNull SpringApplication application) {
         if ("false".equalsIgnoreCase(environment.getProperty(ENABLED_PROPERTY))) {
             return;
         }

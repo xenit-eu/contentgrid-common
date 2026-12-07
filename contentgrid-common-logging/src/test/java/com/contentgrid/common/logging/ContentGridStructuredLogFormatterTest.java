@@ -66,7 +66,7 @@ class ContentGridStructuredLogFormatterTest {
     @Test
     void formatsAccessEventsWithoutNettyAndOmitsUnavailableOptionalFields() {
         var formatter = new ContentGridStructuredLogFormatter(new MockEnvironment());
-        var event = event(HttpAccessLog.LOGGER_NAME, Level.INFO, "HTTP access", null);
+        var event = event(HttpAccessLog.CONTENTGRID_ACCESS_LOGGER, Level.INFO, "HTTP access", null);
         event.addKeyValuePair(new KeyValuePair("contentgrid.access", accessLog()));
 
         var json = readLine(formatter.format(event));
@@ -84,7 +84,7 @@ class ContentGridStructuredLogFormatterTest {
     @Test
     void treatsAPositionalAccessLogArgumentAsAnApplicationEvent() {
         var formatter = new ContentGridStructuredLogFormatter(new MockEnvironment());
-        var event = event(HttpAccessLog.LOGGER_NAME, Level.INFO, "{}", null, accessLog());
+        var event = event(HttpAccessLog.CONTENTGRID_ACCESS_LOGGER, Level.INFO, "{}", null, accessLog());
 
         assertThat(readLine(formatter.format(event)).path("type").asString()).isEqualTo("application");
     }

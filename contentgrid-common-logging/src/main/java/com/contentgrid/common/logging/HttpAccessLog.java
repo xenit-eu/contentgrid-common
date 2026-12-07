@@ -20,7 +20,7 @@ public record HttpAccessLog(
         Server server
 ) {
     /** Logger used for ContentGrid structured access events. */
-    public static final String LOGGER_NAME = "contentgrid.http.server.AccessLog";
+    public static final String CONTENTGRID_ACCESS_LOGGER = "contentgrid.http.server.AccessLog";
 
     /** SLF4J key for an access event carrying this snapshot. */
     public static final String EVENT_KEY = "contentgrid.access";

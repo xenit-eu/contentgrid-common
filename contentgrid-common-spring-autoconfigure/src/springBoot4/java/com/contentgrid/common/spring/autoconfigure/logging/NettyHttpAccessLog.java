@@ -18,7 +18,7 @@ import reactor.netty.http.server.logging.AccessLogArgProvider;
  */
 final class NettyHttpAccessLog extends AccessLog {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(HttpAccessLog.LOGGER_NAME);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HttpAccessLog.CONTENTGRID_ACCESS_LOGGER);
 
     private final HttpAccessLog httpAccessLog;
 
@@ -34,8 +34,8 @@ final class NettyHttpAccessLog extends AccessLog {
 
     @Override
     protected void log() {
-        // The message argument preserves the plain-text output for other Logback configurations.
-        LOGGER.atInfo().addKeyValue(HttpAccessLog.EVENT_KEY, this.httpAccessLog).log("{}", this.httpAccessLog);
+        // Put the httpAccessLog object in the store. The actual log message is not used.
+        LOGGER.atInfo().addKeyValue(HttpAccessLog.EVENT_KEY, this.httpAccessLog).log("Unused");
     }
 
     private static HttpAccessLog snapshot(AccessLogArgProvider args, HttpAccessLog.Server listener) {
