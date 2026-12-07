@@ -33,8 +33,9 @@ The Boot 4 starter supplies these defaults before logging is initialized:
 - `spring.main.banner-mode=off`
 
 The packaged Logback configuration writes structured records to stdout only. Properties such as `logging.file.name` do
-not add a file appender. An existing `logback-test.xml`, `logback.xml` or `logback-spring.xml` is not replaced by the
-packaged configuration. When Logback is absent, no Logback-specific defaults are installed.
+not add a file appender. It does not replace an existing `logback-test.xml`, `logback-test-spring.xml`, `logback.xml`, or
+`logback-spring.xml`. An explicitly empty `logging.structured.format.console` leaves Logback configuration selection to
+Boot. When Logback is absent, no Logback-specific defaults are installed.
 
 The `component` field is taken from `spring.application.name`; it is omitted when that property is absent. Application
 records contain `timestamp` (numeric Unix seconds with millisecond precision), `type`, `loggerName`, `severity`, `thread`,

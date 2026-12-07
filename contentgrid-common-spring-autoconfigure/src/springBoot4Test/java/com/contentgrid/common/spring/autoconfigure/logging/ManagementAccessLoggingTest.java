@@ -49,6 +49,9 @@ class ManagementAccessLoggingTest {
 
     @Test
     void emitsStructuredAccessLogFromSeparateManagementServer() throws Exception {
+        assertThat(this.environment.getProperty("logging.config"))
+                .as("let Boot discover logback-test-spring.xml")
+                .isNull();
         assertThat(this.managementPort).isNotEqualTo(this.mainPort);
         var events = new LinkedBlockingQueue<ILoggingEvent>();
         var appender = new AppenderBase<ILoggingEvent>() {

@@ -23,6 +23,8 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
 
     private static final String DEFAULTS_PROPERTY_SOURCE = "contentgrid-logging-defaults";
 
+    private static final String CONSOLE_FORMAT_PROPERTY = "logging.structured.format.console";
+
     private static final String STRUCTURED_LOG_FORMATTER = "com.contentgrid.common.logging.ContentGridStructuredLogFormatter";
 
     private static final String PACKAGED_LOGGING_CONFIGURATION =
@@ -31,7 +33,7 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
     private static final String LOGBACK_LOGGER_CLASS = "ch.qos.logback.classic.Logger";
 
     private static final List<String> STANDARD_LOGGING_CONFIGURATIONS = List.of(
-            "logback-test.xml", "logback.xml", "logback-spring.xml");
+            "logback-test.xml", "logback-test-spring.xml", "logback.xml", "logback-spring.xml");
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
@@ -46,8 +48,10 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
         Map<String, Object> defaults = new LinkedHashMap<>();
         defaults.put("spring.main.banner-mode", "off");
         if (ClassUtils.isPresent(LOGBACK_LOGGER_CLASS, classLoader)) {
-            defaults.put("logging.structured.format.console", STRUCTURED_LOG_FORMATTER);
-            if (!hasConsumerLoggingConfiguration(classLoader)) {
+            defaults.put(CONSOLE_FORMAT_PROPERTY, STRUCTURED_LOG_FORMATTER);
+            // Boot treats an explicitly empty format as plain logging. The packaged XML requires a formatter.
+            if (!"".equals(environment.getProperty(CONSOLE_FORMAT_PROPERTY))
+                    && !hasConsumerLoggingConfiguration(classLoader)) {
                 defaults.put("logging.config", PACKAGED_LOGGING_CONFIGURATION);
             }
         }

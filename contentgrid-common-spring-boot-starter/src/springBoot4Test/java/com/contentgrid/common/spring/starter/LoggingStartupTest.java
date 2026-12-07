@@ -35,6 +35,18 @@ class LoggingStartupTest {
         assertThat(logFile).doesNotExist();
     }
 
+    @Test
+    void emptyConsoleFormatUsesBootsPlainLogging(CapturedOutput output) {
+        var application = new SpringApplication(Application.class);
+        application.setWebApplicationType(WebApplicationType.NONE);
+        try (var context = application.run("--logging.structured.format.console=")) {
+            LoggerFactory.getLogger(LoggingStartupTest.class).info("plain startup marker");
+        }
+
+        assertThat(output.getOut().lines().filter(line -> line.contains("plain startup marker")).toList())
+                .singleElement().satisfies(line -> assertThat(line).doesNotStartWith("{"));
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class Application {
     }
