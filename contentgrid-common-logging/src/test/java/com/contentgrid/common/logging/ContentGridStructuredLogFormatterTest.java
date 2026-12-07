@@ -66,9 +66,8 @@ class ContentGridStructuredLogFormatterTest {
     @Test
     void formatsAccessEventsWithoutNettyAndOmitsUnavailableOptionalFields() {
         var formatter = new ContentGridStructuredLogFormatter(new MockEnvironment());
-        var access = new HttpAccessLog(new BigDecimal("1662025028.064"), new BigDecimal("1.021"),
-                503, "GET", "/hello?name=world", null, null);
-        var event = event("reactor.netty.http.server.AccessLog", Level.INFO, "{}", null, access);
+        var event = event(HttpAccessLog.LOGGER_NAME, Level.INFO, "HTTP access", null);
+        event.addKeyValuePair(new KeyValuePair("contentgrid.access", accessLog()));
 
         var json = readLine(formatter.format(event));
 
@@ -80,6 +79,28 @@ class ContentGridStructuredLogFormatterTest {
         assertThat(json.path("requestMethod").asString()).isEqualTo("GET");
         assertThat(json.path("requestUri").asString()).isEqualTo("/hello?name=world");
         assertThat(json.propertyNames()).doesNotContain("request", "remoteAddr", "loggerName", "shortMessage");
+    }
+
+    @Test
+    void treatsAPositionalAccessLogArgumentAsAnApplicationEvent() {
+        var formatter = new ContentGridStructuredLogFormatter(new MockEnvironment());
+        var event = event(HttpAccessLog.LOGGER_NAME, Level.INFO, "{}", null, accessLog());
+
+        assertThat(readLine(formatter.format(event)).path("type").asString()).isEqualTo("application");
+    }
+
+    @Test
+    void keepsEventsFromOtherLoggersAsApplicationEventsEvenWithTheAccessKey() {
+        var formatter = new ContentGridStructuredLogFormatter(new MockEnvironment());
+        var event = event("com.example.Gateway", Level.INFO, "HTTP access", null);
+        event.addKeyValuePair(new KeyValuePair("contentgrid.access", accessLog()));
+
+        assertThat(readLine(formatter.format(event)).path("type").asString()).isEqualTo("application");
+    }
+
+    private static HttpAccessLog accessLog() {
+        return new HttpAccessLog(new BigDecimal("1662025028.064"), new BigDecimal("1.021"),
+                503, "GET", "/hello?name=world", null, null);
     }
 
     private static LoggingEvent event(String logger, Level level, String message, Throwable failure, Object... args) {

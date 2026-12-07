@@ -20,8 +20,6 @@ import org.springframework.util.StringUtils;
  */
 public class ContentGridStructuredLogFormatter implements StructuredLogFormatter<ILoggingEvent> {
 
-    private static final String ACCESS_LOG_LOGGER_NAME = "reactor.netty.http.server.AccessLog";
-
     private final JsonWriter<ILoggingEvent> jsonWriter;
 
     private final JsonWriter<AccessEvent> accessJsonWriter;
@@ -50,14 +48,18 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
     }
 
     private static @Nullable HttpAccessLog accessLog(ILoggingEvent event) {
-        if (!ACCESS_LOG_LOGGER_NAME.equals(event.getLoggerName())) {
+        if (!HttpAccessLog.LOGGER_NAME.equals(event.getLoggerName())) {
             return null;
         }
-        Object[] arguments = event.getArgumentArray();
-        if (arguments == null || arguments.length != 1) {
-            return null;
+        List<KeyValuePair> keyValuePairs = event.getKeyValuePairs();
+        if (keyValuePairs != null) {
+            for (var pair : keyValuePairs) {
+                if (HttpAccessLog.EVENT_KEY.equals(pair.key) && pair.value instanceof HttpAccessLog accessLog) {
+                    return accessLog;
+                }
+            }
         }
-        return arguments[0] instanceof HttpAccessLog accessLog ? accessLog : null;
+        return null;
     }
 
     private static void addApplicationMembers(JsonWriter.Members<ILoggingEvent> members, @Nullable String component) {

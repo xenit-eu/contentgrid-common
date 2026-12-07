@@ -19,6 +19,12 @@ public record HttpAccessLog(
         @Nullable String remoteAddr,
         Server server
 ) {
+    /** Logger used for ContentGrid structured access events. */
+    public static final String LOGGER_NAME = "contentgrid.http.server.AccessLog";
+
+    /** SLF4J key for an access event carrying this snapshot. */
+    public static final String EVENT_KEY = "contentgrid.access";
+
     public HttpAccessLog(BigDecimal timestamp, BigDecimal requestTime, int responseStatus, String requestMethod,
             String requestUri, @Nullable String request, @Nullable String remoteAddr) {
         this(timestamp, requestTime, responseStatus, requestMethod, requestUri, request, remoteAddr, Server.MAIN);

@@ -6,6 +6,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import com.contentgrid.common.logging.ContentGridStructuredLogFormatter;
+import com.contentgrid.common.logging.HttpAccessLog;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -61,7 +62,7 @@ class ManagementAccessLoggingTest {
                 events.add(event);
             }
         };
-        var logger = (Logger) LoggerFactory.getLogger("reactor.netty.http.server.AccessLog");
+        var logger = (Logger) LoggerFactory.getLogger("contentgrid.http.server.AccessLog");
         appender.setContext(logger.getLoggerContext());
         appender.start();
         logger.addAppender(appender);
@@ -83,6 +84,10 @@ class ManagementAccessLoggingTest {
         // Netty emits the access event on its event loop after writing the response.
         var event = events.poll(10, TimeUnit.SECONDS);
         assertThat(event).as("access event from the %s server", listener).isNotNull();
+        assertThat(event.getKeyValuePairs()).anySatisfy(pair -> {
+            assertThat(pair.key).isEqualTo("contentgrid.access");
+            assertThat(pair.value).isInstanceOf(HttpAccessLog.class);
+        });
         var formatter = new ContentGridStructuredLogFormatter(this.environment);
         var record = JsonMapper.builder().build().readTree(formatter.format(event));
         assertThat(record.path("type").asString()).isEqualTo("access");

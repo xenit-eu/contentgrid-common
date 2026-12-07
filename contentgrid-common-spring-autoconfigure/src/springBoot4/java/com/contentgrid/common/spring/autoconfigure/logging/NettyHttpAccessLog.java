@@ -6,23 +6,36 @@ import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.time.ZonedDateTime;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import reactor.netty.http.server.ConnectionInformation;
 import reactor.netty.http.server.HttpServer;
 import reactor.netty.http.server.logging.AccessLog;
 import reactor.netty.http.server.logging.AccessLogArgProvider;
 
 /**
- * Materializes the values of Reactor Netty's reusable access log argument provider into the immutable
- * {@link HttpAccessLog} snapshot.
+ * Emits a structured {@link HttpAccessLog} snapshot when Reactor Netty calls {@link #log()}.
  */
-final class NettyHttpAccessLog {
+final class NettyHttpAccessLog extends AccessLog {
 
-    private NettyHttpAccessLog() {
+    private static final Logger LOGGER = LoggerFactory.getLogger(HttpAccessLog.LOGGER_NAME);
+
+    private final HttpAccessLog httpAccessLog;
+
+    private NettyHttpAccessLog(HttpAccessLog httpAccessLog) {
+        super("HTTP access");
+        this.httpAccessLog = httpAccessLog;
     }
 
     static HttpServer configure(HttpServer server, boolean enabled, HttpAccessLog.Server listener) {
-        // Override Netty's global default even when disabled. Keep request data out of the format string.
-        return server.accessLog(enabled, args -> AccessLog.create("{}", snapshot(args, listener)));
+        // Override Netty's global default even when disabled.
+        return server.accessLog(enabled, args -> new NettyHttpAccessLog(snapshot(args, listener)));
+    }
+
+    @Override
+    protected void log() {
+        // The message argument preserves the plain-text output for other Logback configurations.
+        LOGGER.atInfo().addKeyValue(HttpAccessLog.EVENT_KEY, this.httpAccessLog).log("{}", this.httpAccessLog);
     }
 
     private static HttpAccessLog snapshot(AccessLogArgProvider args, HttpAccessLog.Server listener) {
