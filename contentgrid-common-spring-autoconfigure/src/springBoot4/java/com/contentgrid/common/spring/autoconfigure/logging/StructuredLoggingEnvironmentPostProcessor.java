@@ -50,7 +50,9 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
         }
         Map<String, Object> defaults = new LinkedHashMap<>();
         defaults.put("spring.main.banner-mode", "off");
-        if (ClassUtils.isPresent(LOGBACK_LOGGER_CLASS, classLoader)) {
+        if (ClassUtils.isPresent(LOGBACK_LOGGER_CLASS, classLoader)
+                && org.springframework.boot.logging.LoggingSystem.get(classLoader)
+                        instanceof org.springframework.boot.logging.logback.LogbackLoggingSystem) {
             defaults.put(CONSOLE_FORMAT_PROPERTY, STRUCTURED_LOG_FORMATTER);
             // Boot treats an explicitly empty format as plain logging. The packaged XML requires a formatter.
             if (!"".equals(environment.getProperty(CONSOLE_FORMAT_PROPERTY))
