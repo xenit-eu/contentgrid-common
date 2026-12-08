@@ -35,7 +35,7 @@ class NettyAccessLoggingAutoConfigurationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "logging.config=",
-            "logging.config=classpath:logback-test-spring.xml",
+            "logging.config=classpath:logback-spring.xml",
             "logging.structured.format.console=",
             "logging.structured.format.console=ecs",
             "contentgrid.logging.enabled=false"

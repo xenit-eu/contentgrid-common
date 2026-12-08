@@ -2,7 +2,12 @@ package com.contentgrid.common.spring.starter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,6 +22,19 @@ import org.springframework.context.annotation.Configuration;
 
 @ExtendWith(OutputCaptureExtension.class)
 class LoggingStartupTest {
+
+    private Properties originalSystemProperties;
+
+    @BeforeEach
+    void saveSystemProperties() {
+        // Boot exports logging settings as JVM properties; don't carry them into the next startup test.
+        this.originalSystemProperties = (Properties) System.getProperties().clone();
+    }
+
+    @AfterEach
+    void restoreSystemProperties() {
+        System.setProperties(this.originalSystemProperties);
+    }
 
     @Test
     void boot4StarterWritesJsonToStdoutByDefault(CapturedOutput output, @TempDir Path tempDir) throws Exception {
@@ -45,6 +63,26 @@ class LoggingStartupTest {
 
         assertThat(output.getOut().lines().filter(line -> line.contains("plain startup marker")).toList())
                 .singleElement().satisfies(line -> assertThat(line).doesNotStartWith("{"));
+    }
+
+    @Test
+    void globalOptOutKeepsBootsLoggingAndBannerDefaults(CapturedOutput output, @TempDir Path tempDir)
+            throws IOException {
+        Path logFile = tempDir.resolve("opt-out.log");
+        var application = new SpringApplication(Application.class);
+        application.setWebApplicationType(WebApplicationType.NONE);
+        try (var context = application.run("--contentgrid.logging.enabled=false", "--logging.file.name=" + logFile)) {
+            var environment = context.getEnvironment();
+            assertThat(environment.getProperty("logging.config")).isNull();
+            assertThat(environment.getProperty("logging.structured.format.console")).isNull();
+            assertThat(environment.getProperty("spring.main.banner-mode")).isNull();
+            LoggerFactory.getLogger(LoggingStartupTest.class).info("opt-out startup marker");
+        }
+
+        assertThat(output.getOut()).contains(":: Spring Boot ::");
+        assertThat(output.getOut().lines().filter(line -> line.contains("opt-out startup marker")).toList())
+                .singleElement().satisfies(line -> assertThat(line).doesNotStartWith("{"));
+        assertThat(Files.readString(logFile)).contains("opt-out startup marker");
     }
 
     @Configuration(proxyBeanMethods = false)
