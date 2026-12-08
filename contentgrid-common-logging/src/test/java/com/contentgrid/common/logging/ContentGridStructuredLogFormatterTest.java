@@ -69,16 +69,19 @@ class ContentGridStructuredLogFormatterTest {
         var event = event(HttpAccessLog.CONTENTGRID_ACCESS_LOGGER, Level.INFO, "HTTP access", null);
         event.addKeyValuePair(new KeyValuePair("contentgrid.access", accessLog()));
 
-        var json = readLine(formatter.format(event));
+        var expected = JSON.readTree("""
+                {
+                  "timestamp": 1662025029.085,
+                  "type": "access",
+                  "server": "main",
+                  "requestTime": 1.021,
+                  "responseStatus": 503,
+                  "requestMethod": "GET",
+                  "requestUri": "/hello?name=world"
+                }
+                """);
 
-        assertThat(json.path("type").asString()).isEqualTo("access");
-        assertThat(json.path("server").asString()).isEqualTo("main");
-        assertThat(json.path("timestamp").decimalValue()).isEqualByComparingTo("1662025029.085");
-        assertThat(json.path("requestTime").decimalValue()).isEqualByComparingTo("1.021");
-        assertThat(json.path("responseStatus").intValue()).isEqualTo(503);
-        assertThat(json.path("requestMethod").asString()).isEqualTo("GET");
-        assertThat(json.path("requestUri").asString()).isEqualTo("/hello?name=world");
-        assertThat(json.propertyNames()).doesNotContain("request", "remoteAddr", "loggerName", "shortMessage");
+        assertThat(readLine(formatter.format(event))).isEqualTo(expected);
     }
 
     @Test
