@@ -19,10 +19,15 @@ class NettyAccessLoggingAutoConfigurationTest {
                     "logging.config=classpath:com/contentgrid/common/logging/logback-spring.xml",
                     "logging.structured.format.console=com.contentgrid.common.logging.ContentGridStructuredLogFormatter");
 
-    @Test
-    void installsBothCustomizersForPackagedStructuredLogging() {
-        this.contextRunner.run(context -> assertThat(context)
-                .hasBean("accessLogServerCustomizer").hasBean("managementAccessLogCustomizer"));
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "classpath:com/contentgrid/common/logging/logback-spring.xml",
+            "classpath:/com/contentgrid/common/logging/logback-spring.xml"
+    })
+    void installsBothCustomizersForPackagedStructuredLogging(String loggingConfig) {
+        this.contextRunner.withPropertyValues("logging.config=" + loggingConfig)
+                .run(context -> assertThat(context)
+                        .hasBean("accessLogServerCustomizer").hasBean("managementAccessLogCustomizer"));
     }
 
     @Test
@@ -35,7 +40,7 @@ class NettyAccessLoggingAutoConfigurationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "logging.config=",
-            "logging.config=classpath:logback-spring.xml",
+            "logging.config=classpath:/logback-spring.xml",
             "logging.structured.format.console=",
             "logging.structured.format.console=ecs",
             "contentgrid.logging.enabled=false"
