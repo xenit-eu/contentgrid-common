@@ -27,14 +27,15 @@ needed. Existing Logback configuration and explicit logging settings take preced
 
 #### Access logging (Reactor Netty only)
 
-Structured access logs are off by default and are not supported on Tomcat (yet). Enable each Reactor Netty port separately:
+Structured access logs are off by default and require ContentGrid's packaged Logback configuration and formatter.
+They are not supported on Tomcat. Enable each Reactor Netty port separately:
 
 - **Main:** `contentgrid.logging.access.main.enabled=true`
 - **Separate Actuator management port:** `contentgrid.logging.access.management.enabled=true`
 
-These Spring properties control access logging independently of Netty's JVM flag while ContentGrid logging is enabled.
-Each completed response produces one access record on an enabled port. If both share a port, only the main setting
-applies.
+When this integration is active, these properties control access logging independently of Netty's JVM flag. Each completed
+response produces one access record on an enabled port. If both listeners share a port, only the main setting applies.
+With a custom Logback configuration, a different formatter, or the global opt-out, native Netty access logging is untouched.
 
 #### JSON fields
 

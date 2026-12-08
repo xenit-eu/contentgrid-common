@@ -34,6 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
                 "management.server.address=127.0.0.1",
                 "management.server.port=0",
                 "management.endpoints.web.exposure.include=info",
+                "logging.config=classpath:com/contentgrid/common/logging/logback-spring.xml",
                 "contentgrid.logging.access.main.enabled=true",
                 "contentgrid.logging.access.management.enabled=true"
         })
@@ -51,9 +52,6 @@ class ManagementAccessLoggingTest {
 
     @Test
     void emitsStructuredAccessLogsFromBothServers() throws Exception {
-        assertThat(this.environment.getProperty("logging.config"))
-                .as("let Boot discover logback-test-spring.xml")
-                .isNull();
         assertThat(this.managementPort).isNotEqualTo(this.mainPort);
         var events = new LinkedBlockingQueue<ILoggingEvent>();
         var appender = new AppenderBase<ILoggingEvent>() {

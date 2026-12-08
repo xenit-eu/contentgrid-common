@@ -22,14 +22,16 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
 
     static final String ENABLED_PROPERTY = "contentgrid.logging.enabled";
 
-    private static final String DEFAULTS_PROPERTY_SOURCE = "contentgrid-logging-defaults";
+    static final String LOGGING_CONFIG_PROPERTY = "logging.config";
 
-    private static final String CONSOLE_FORMAT_PROPERTY = "logging.structured.format.console";
+    static final String CONSOLE_FORMAT_PROPERTY = "logging.structured.format.console";
 
-    private static final String STRUCTURED_LOG_FORMATTER = "com.contentgrid.common.logging.ContentGridStructuredLogFormatter";
+    static final String STRUCTURED_LOG_FORMATTER = "com.contentgrid.common.logging.ContentGridStructuredLogFormatter";
 
-    private static final String PACKAGED_LOGGING_CONFIGURATION =
+    static final String PACKAGED_LOGGING_CONFIGURATION =
             "classpath:com/contentgrid/common/logging/logback-spring.xml";
+
+    private static final String DEFAULTS_PROPERTY_SOURCE = "contentgrid-logging-defaults";
 
     private static final String LOGBACK_LOGGER_CLASS = "ch.qos.logback.classic.Logger";
 
@@ -53,7 +55,7 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
             // Boot treats an explicitly empty format as plain logging. The packaged XML requires a formatter.
             if (!"".equals(environment.getProperty(CONSOLE_FORMAT_PROPERTY))
                     && !hasConsumerLoggingConfiguration(classLoader)) {
-                defaults.put("logging.config", PACKAGED_LOGGING_CONFIGURATION);
+                defaults.put(LOGGING_CONFIG_PROPERTY, PACKAGED_LOGGING_CONFIGURATION);
             }
         }
         // Boot moves its programmatic defaults to the end after this callback. Supply only missing values.
