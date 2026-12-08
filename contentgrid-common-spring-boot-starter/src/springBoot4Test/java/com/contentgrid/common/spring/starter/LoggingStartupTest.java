@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.slf4j.LoggerFactory;
@@ -83,6 +85,22 @@ class LoggingStartupTest {
         assertThat(output.getOut().lines().filter(line -> line.contains("opt-out startup marker")).toList())
                 .singleElement().satisfies(line -> assertThat(line).doesNotStartWith("{"));
         assertThat(Files.readString(logFile)).contains("opt-out startup marker");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"false", "off"})
+    void explicitThresholdDoesNotReenableDisabledConsole(String disabled, CapturedOutput output, @TempDir Path tempDir) {
+        Path logFile = tempDir.resolve("console-disabled.log");
+        var application = new SpringApplication(Application.class);
+        application.setWebApplicationType(WebApplicationType.NONE);
+        try (var context = application.run("--logging.console.enabled=" + disabled, "--logging.threshold.console=INFO",
+                "--logging.file.name=" + logFile)) {
+            LoggerFactory.getLogger(LoggingStartupTest.class).info("disabled console marker");
+        }
+
+        assertThat(output.getOut()).doesNotContain("disabled console marker");
+        assertThat(output.getErr()).doesNotContain("disabled console marker");
+        assertThat(logFile).doesNotExist();
     }
 
     @Configuration(proxyBeanMethods = false)

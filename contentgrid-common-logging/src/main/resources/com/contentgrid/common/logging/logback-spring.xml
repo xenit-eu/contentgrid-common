@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- Boot's system property export can retain an explicit console threshold even when the console is disabled. -->
+    <condition class="com.contentgrid.common.logging.ConsoleLoggingDisabledCondition"/>
+    <if>
+        <then>
+            <property name="CONSOLE_LOG_THRESHOLD" value="OFF"/>
+        </then>
+    </if>
+
     <include resource="org/springframework/boot/logging/logback/structured-console-appender.xml"/>
 
     <root level="INFO">
