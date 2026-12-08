@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Properties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,13 +57,19 @@ class LoggingStartupTest {
     }
 
     @Test
-    void emptyConsoleFormatUsesBootsPlainLogging(CapturedOutput output) {
+    void programmaticDefaultsPreservePlainLoggingAndBanner(CapturedOutput output) {
         var application = new SpringApplication(Application.class);
         application.setWebApplicationType(WebApplicationType.NONE);
-        try (var context = application.run("--logging.structured.format.console=")) {
+        application.setDefaultProperties(Map.of(
+                "logging.structured.format.console", "",
+                "spring.main.banner-mode", "console"));
+        try (var context = application.run()) {
+            assertThat(context.getEnvironment().getProperty("logging.structured.format.console")).isEmpty();
+            assertThat(context.getEnvironment().getProperty("spring.main.banner-mode")).isEqualTo("console");
             LoggerFactory.getLogger(LoggingStartupTest.class).info("plain startup marker");
         }
 
+        assertThat(output.getOut()).contains(":: Spring Boot ::");
         assertThat(output.getOut().lines().filter(line -> line.contains("plain startup marker")).toList())
                 .singleElement().satisfies(line -> assertThat(line).doesNotStartWith("{"));
     }
