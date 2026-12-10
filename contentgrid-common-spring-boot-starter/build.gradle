@@ -18,4 +18,8 @@ dependencies {
             requireFeature("spring-boot-4")
         }
     }
+    springBoot4RuntimeOnly project(':contentgrid-common-logging')
+
+    springBoot4TestImplementation 'org.springframework.boot:spring-boot-starter-test'
+    springBoot4TestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
