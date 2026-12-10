@@ -47,7 +47,7 @@ Set `contentgrid.logging.enabled=false` to disable the ContentGrid integration a
 | `component` | Both | `spring.application.name`, if set. |
 | `loggerName` | Application | Logger name. |
 | `severity` | Application | Log level: "TRACE", "DEBUG", "INFO", "WARN", "ERROR" or "FATAL"|
-| `thread` | Application | Thread name. |
+| `thread` | Application, Tomcat access | Name of the thread that emitted the log event. |
 | `shortMessage` | Application | Formatted message without the stack trace. |
 | `fullMessage` | Application | Formatted message, including any exception, causes, and suppressed exceptions. |
 | `context` | Application | Nested key-value context, such as trace IDs, when present. |

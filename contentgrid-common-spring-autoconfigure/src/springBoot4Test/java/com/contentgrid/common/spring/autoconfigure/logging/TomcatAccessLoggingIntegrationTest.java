@@ -58,6 +58,7 @@ class TomcatAccessLoggingIntegrationTest {
         var appender = new AppenderBase<ILoggingEvent>() {
             @Override
             protected void append(ILoggingEvent event) {
+                event.prepareForDeferredProcessing();
                 events.add(event);
             }
         };
@@ -126,6 +127,8 @@ class TomcatAccessLoggingIntegrationTest {
         assertThat(record.path("type").asString()).isEqualTo("access");
         assertThat(record.path("requestTime").isNumber()).isTrue();
         assertThat(record.path("requestTime").decimalValue()).isNotNegative();
+        assertThat(record.path("thread").asString()).as("Tomcat completion thread")
+                .isNotBlank().isEqualTo(event.getThreadName());
         return new AccessRecord(record.path("server").asString(), record.path("requestMethod").asString(),
                 record.path("requestUri").asString(), record.path("responseStatus").intValue(),
                 record.path("remoteAddr").asString(), record.path("request").asString());

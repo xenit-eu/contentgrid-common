@@ -123,6 +123,7 @@ class NettyAccessLoggingIntegrationTest {
     private static AccessRecord accessRecord(ContentGridStructuredLogFormatter formatter, ILoggingEvent event) {
         var record = JSON.readTree(formatter.format(event));
         assertThat(record.path("type").asString()).isEqualTo("access");
+        assertThat(record.has("thread")).isFalse();
         return new AccessRecord(record.path("server").asString(), record.path("requestUri").asString(),
                 record.path("responseStatus").intValue());
     }

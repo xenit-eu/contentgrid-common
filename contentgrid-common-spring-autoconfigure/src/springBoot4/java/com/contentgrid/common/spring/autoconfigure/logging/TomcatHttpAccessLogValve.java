@@ -59,7 +59,8 @@ final class TomcatHttpAccessLogValve extends ValveBase implements AccessLog {
                 uri != null ? uri : "",
                 requestLine,
                 remoteAddr,
-                this.listener
+                this.listener,
+                Thread.currentThread().getName()
         );
         // The formatter reads the typed payload rather than the message, just as it does for Netty.
         LOGGER.atInfo().addKeyValue(HttpAccessLog.EVENT_KEY, accessLog).log("Unused");
