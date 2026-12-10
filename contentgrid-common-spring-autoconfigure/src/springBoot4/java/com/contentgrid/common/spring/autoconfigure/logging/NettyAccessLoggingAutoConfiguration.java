@@ -7,7 +7,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.reactor.netty.NettyServerCustomizer;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import reactor.netty.http.server.HttpServer;
 
@@ -20,7 +19,6 @@ import reactor.netty.http.server.HttpServer;
 @ConditionalOnClass({NettyServerCustomizer.class, HttpServer.class, ContentGridStructuredLogFormatter.class,
         HttpAccessLog.class})
 @ConditionalOnProperty(name = StructuredLoggingEnvironmentPostProcessor.ENABLED_PROPERTY, matchIfMissing = true)
-@Conditional(OnPackagedStructuredLoggingCondition.class)
 public class NettyAccessLoggingAutoConfiguration {
 
     @Bean
