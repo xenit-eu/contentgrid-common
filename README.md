@@ -21,9 +21,9 @@ dependencies {
 
 ### Structured logging
 
-The Boot 4 starter writes one JSON record per line to stdout by default when using Logback. No extra dependency is
-needed. Existing Logback configuration and explicit logging settings take precedence. Set
-`contentgrid.logging.enabled=false` to opt out. Boot 3 is unchanged.
+The Boot 4 starter defaults to newline-delimited JSON on stdout with Logback. No extra dependency is needed.
+Custom Logback configurations and explicit logging settings take precedence. Set `contentgrid.logging.enabled=false`
+to opt out. Boot 3 is unchanged.
 
 #### Access logging (Reactor Netty only)
 
@@ -35,8 +35,8 @@ Structured access logs are off by default and are not supported on Tomcat. Enabl
 These properties override Netty's JVM access-log flag while ContentGrid logging is enabled. Each completed response
 produces one access event on an enabled port. If both listeners share a port, only the main setting applies.
 
-ContentGrid's packaged Logback configuration formats these events as JSON. If you supply your own logging configuration,
-route `contentgrid.http.server.AccessLog` to `ContentGridStructuredLogFormatter`, or leave both switches off.
+The default console formatter renders these events as JSON. If you supply your own logging configuration, route
+`contentgrid.http.server.AccessLog` to `ContentGridStructuredLogFormatter`, or leave both switches off.
 Set `contentgrid.logging.enabled=false` to disable the ContentGrid integration and leave native Netty logging untouched.
 
 #### JSON fields

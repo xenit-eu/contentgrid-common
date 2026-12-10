@@ -55,7 +55,6 @@ class NettyAccessLoggingIntegrationTest {
                 "--management.server.address=127.0.0.1",
                 "--management.server.port=0",
                 "--management.endpoints.web.exposure.include=info",
-                "--logging.config=classpath:com/contentgrid/common/logging/logback-spring.xml",
                 "--contentgrid.logging.access.main.enabled=" + main,
                 "--contentgrid.logging.access.management.enabled=" + management)) {
             var environment = context.getEnvironment();

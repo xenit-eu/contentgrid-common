@@ -16,7 +16,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
 
 /**
- * Formats application and access log events as newline-delimited JSON on stdout.
+ * Formats application and access log events as newline-delimited JSON.
  */
 public class ContentGridStructuredLogFormatter implements StructuredLogFormatter<ILoggingEvent> {
 

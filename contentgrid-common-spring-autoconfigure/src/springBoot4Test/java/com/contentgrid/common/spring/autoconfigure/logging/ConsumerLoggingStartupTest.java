@@ -23,7 +23,7 @@ class ConsumerLoggingStartupTest {
             LoggerFactory.getLogger(ConsumerLoggingStartupTest.class).info("consumer startup marker");
         }
 
-        // Match the pattern from the auto-discovered logback-spring.xml, not Boot's default or the packaged JSON.
+        // Match the pattern from the auto-discovered logback-spring.xml rather than Boot's default.
         assertThat(output.getOut().lines().filter(line -> line.contains("consumer startup marker")).toList())
                 .singleElement().satisfies(line ->
                         assertThat(line).endsWith("ConsumerLoggingStartupTest - consumer startup marker"));
