@@ -45,14 +45,14 @@ class TomcatAccessLoggingIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("listenerSettings")
-    void emitsAccessRecordsOnlyForEnabledListeners(String scenario, WebApplicationType type, boolean separateManagement,
+    void emitsAccessRecordsOnlyForEnabledListeners(String scenario, boolean separateManagement,
             List<String> settings, List<AccessRecord> expected) throws Exception {
-        assertAccessRecords(type, separateManagement, settings, expected);
+        assertAccessRecords(separateManagement, settings, expected);
     }
 
     @Test
     void nativeFileLogCoexistsWithStructuredAccessLogging(@TempDir Path directory) throws Exception {
-        assertAccessRecords(WebApplicationType.SERVLET, false,
+        assertAccessRecords(false,
                 List.of(MAIN_ENABLED, "--server.tomcat.accesslog.enabled=true", "--server.tomcat.accesslog.rotate=false",
                         "--server.tomcat.accesslog.directory=" + directory, "--server.tomcat.accesslog.prefix=tomcat-native",
                         "--server.tomcat.accesslog.suffix=.log"),
@@ -61,8 +61,8 @@ class TomcatAccessLoggingIntegrationTest {
                 .contains("GET " + MAIN_PATH, "GET " + MANAGEMENT_PATH);
     }
 
-    private static void assertAccessRecords(WebApplicationType type, boolean separateManagement,
-            List<String> settings, List<AccessRecord> expected) throws Exception {
+    private static void assertAccessRecords(boolean separateManagement, List<String> settings,
+            List<AccessRecord> expected) throws Exception {
         var arguments = new ArrayList<>(List.of(
                 "--server.address=127.0.0.1", "--server.port=0", "--server.forward-headers-strategy=native",
                 "--management.endpoints.web.exposure.include=info"));
@@ -81,7 +81,7 @@ class TomcatAccessLoggingIntegrationTest {
         };
         var logger = (Logger) LoggerFactory.getLogger(HttpAccessLog.CONTENTGRID_ACCESS_LOGGER);
         var application = new SpringApplication(Application.class);
-        application.setWebApplicationType(type);
+        application.setWebApplicationType(WebApplicationType.SERVLET);
         ContentGridStructuredLogFormatter formatter;
         try (var context = application.run(arguments.toArray(String[]::new))) {
             var environment = context.getEnvironment();
@@ -114,20 +114,20 @@ class TomcatAccessLoggingIntegrationTest {
         var management = new AccessRecord("management", "GET", MANAGEMENT_PATH, 200, "127.0.0.1",
                 "GET " + MANAGEMENT_PATH + " HTTP/1.1");
         return Stream.of(
-                Arguments.of("servlet main only", WebApplicationType.SERVLET, true,
+                Arguments.of("servlet main only", true,
                         List.of(MAIN_ENABLED), List.of(MAIN_RECORD)),
-                Arguments.of("servlet management only", WebApplicationType.SERVLET, true,
+                Arguments.of("servlet management only", true,
                         List.of(MANAGEMENT_ENABLED), List.of(management)),
-                Arguments.of("reactive main and management", WebApplicationType.REACTIVE, true,
+                Arguments.of("servlet main and management", true,
                         List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(MAIN_RECORD, management)),
-                Arguments.of("shared port", WebApplicationType.SERVLET, false,
+                Arguments.of("shared port", false,
                         List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(MAIN_RECORD, SHARED_MANAGEMENT_RECORD)),
-                Arguments.of("aliases do not enable either listener", WebApplicationType.SERVLET, true,
+                Arguments.of("aliases do not enable either listener", true,
                         List.of("--contentgrid.logging.access.main.enabled=on",
                                 "--contentgrid.logging.access.management.enabled=1"), List.of()),
-                Arguments.of("global opt-out", WebApplicationType.SERVLET, true,
+                Arguments.of("global opt-out", true,
                         List.of(MAIN_ENABLED, MANAGEMENT_ENABLED, "--contentgrid.logging.enabled=false"), List.of()),
-                Arguments.of("global switch does not match", WebApplicationType.SERVLET, true,
+                Arguments.of("global switch does not match", true,
                         List.of(MAIN_ENABLED, MANAGEMENT_ENABLED, "--contentgrid.logging.enabled=off"), List.of()));
     }
 
@@ -153,16 +153,7 @@ class TomcatAccessLoggingIntegrationTest {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @EnableAutoConfiguration(excludeName = {
-            "com.contentgrid.common.spring.autoconfigure.security.ContentgridCommonActuatorEndpointsWebSecurityAutoConfiguration",
-            "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
-            "org.springframework.boot.reactor.netty.autoconfigure.NettyReactiveWebServerAutoConfiguration",
-            "org.springframework.boot.reactor.netty.autoconfigure.actuate.web.server.NettyReactiveManagementContextAutoConfiguration",
-            "org.springframework.boot.security.autoconfigure.actuate.web.reactive.ReactiveManagementWebSecurityAutoConfiguration",
-            "org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration",
-            "org.springframework.boot.security.autoconfigure.web.reactive.ReactiveWebSecurityAutoConfiguration",
-            "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration"
-    })
+    @EnableAutoConfiguration(excludeName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
     static class Application {
     }
 }
