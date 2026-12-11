@@ -16,7 +16,8 @@ import org.springframework.util.ClassUtils;
  * Supplies logging defaults before logging is initialized.
  * <p>
  * Explicit application properties take precedence, and Boot still selects the Logback configuration and appenders.
- * No defaults are installed if the logging module is absent or {@value #ENABLED_PROPERTY} is {@code false}.
+ * No defaults are installed if the logging module is absent or {@value #ENABLED_PROPERTY} is set to a value
+ * other than {@code true} (ignoring case).
  */
 public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
@@ -32,7 +33,9 @@ public class StructuredLoggingEnvironmentPostProcessor implements EnvironmentPos
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, @NonNull SpringApplication application) {
-        if ("false".equalsIgnoreCase(environment.getProperty(ENABLED_PROPERTY))) {
+        // Match @ConditionalOnBooleanProperty(matchIfMissing = true).
+        if (environment.containsProperty(ENABLED_PROPERTY)
+                && !Boolean.parseBoolean(environment.getProperty(ENABLED_PROPERTY))) {
             return;
         }
         ClassLoader classLoader = application.getClassLoader();

@@ -32,7 +32,8 @@ Structured access logs are off by default. Enable each port separately:
 - **Main:** `contentgrid.logging.access.main.enabled=true`
 - **Separate Actuator management port:** `contentgrid.logging.access.management.enabled=true`
 
-If both listeners share a port, only the main setting applies.
+If both listeners share a port, only the main setting applies. When set, the global and per-port switches
+match only `true` (case-insensitive).
 
 The default console formatter renders these events as JSON. If you supply your own logging configuration, route
 `contentgrid.http.server.AccessLog` to `ContentGridStructuredLogFormatter`, or leave both switches off.

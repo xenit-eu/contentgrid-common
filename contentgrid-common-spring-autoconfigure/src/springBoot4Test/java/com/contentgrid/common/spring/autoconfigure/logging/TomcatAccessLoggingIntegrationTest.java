@@ -105,15 +105,20 @@ class TomcatAccessLoggingIntegrationTest {
                 "GET " + MANAGEMENT_PATH + " HTTP/1.1");
         return Stream.of(
                 Arguments.of("servlet main only", WebApplicationType.SERVLET, true,
-                        List.of("--contentgrid.logging.access.main.enabled=on"), List.of(main)),
+                        List.of("--contentgrid.logging.access.main.enabled=TRUE"), List.of(main)),
                 Arguments.of("servlet management only", WebApplicationType.SERVLET, true,
                         List.of(MANAGEMENT_ENABLED), List.of(management)),
                 Arguments.of("reactive main and management", WebApplicationType.REACTIVE, true,
                         List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(main, management)),
                 Arguments.of("shared port alongside the native log", WebApplicationType.SERVLET, false,
                         List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(main, shared)),
+                Arguments.of("aliases do not enable either listener", WebApplicationType.SERVLET, true,
+                        List.of("--contentgrid.logging.access.main.enabled=on",
+                                "--contentgrid.logging.access.management.enabled=1"), List.of()),
                 Arguments.of("global opt-out", WebApplicationType.SERVLET, true,
-                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED, "--contentgrid.logging.enabled=false"), List.of()));
+                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED, "--contentgrid.logging.enabled=false"), List.of()),
+                Arguments.of("global switch does not match", WebApplicationType.SERVLET, true,
+                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED, "--contentgrid.logging.enabled=off"), List.of()));
     }
 
     private static HttpRequest.Builder request(int port, String path) {
