@@ -76,6 +76,7 @@ public class ContentGridStructuredLogFormatter implements StructuredLogFormatter
 
     private static void addAccessMembers(JsonWriter.Members<HttpAccessLog> members) {
         members.add("server", log -> log.server().name().toLowerCase(Locale.ROOT));
+        members.add("thread", HttpAccessLog::thread).whenNotNull();
         members.add("requestTime", HttpAccessLog::requestTime);
         members.add("responseStatus", HttpAccessLog::responseStatus);
         members.add("requestMethod", HttpAccessLog::requestMethod);

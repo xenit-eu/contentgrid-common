@@ -3,3 +3,4 @@ com.contentgrid.common.spring.autoconfigure.FlywayPostgresAutoConfiguration
 com.contentgrid.common.spring.autoconfigure.security.ContentgridCommonActuatorEndpointsWebSecurityAutoConfiguration
 com.contentgrid.common.spring.autoconfigure.security.MultiTenantOAuth2ResourceServerAutoConfiguration
 com.contentgrid.common.spring.autoconfigure.logging.NettyAccessLoggingAutoConfiguration
+com.contentgrid.common.spring.autoconfigure.logging.TomcatAccessLoggingAutoConfiguration

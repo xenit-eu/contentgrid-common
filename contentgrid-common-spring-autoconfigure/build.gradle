@@ -39,10 +39,11 @@ dependencies {
 
     springBoot4CompileOnly 'org.springframework.boot:spring-boot-flyway'
 
-    // StructuredLoggingEnvironmentPostProcessor and NettyAccessLoggingAutoConfiguration
+    // Structured application and access logging
     springBoot4CompileOnly project(':contentgrid-common-logging')
     springBoot4CompileOnly 'org.springframework.boot:spring-boot-reactor-netty'
     springBoot4CompileOnly 'io.projectreactor.netty:reactor-netty-http'
+    springBoot4CompileOnly 'org.springframework.boot:spring-boot-tomcat'
     springBoot4CompileOnly 'org.slf4j:slf4j-api'
 
     // Tests

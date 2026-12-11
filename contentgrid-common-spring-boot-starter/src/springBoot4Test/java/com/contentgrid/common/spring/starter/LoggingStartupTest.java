@@ -76,13 +76,15 @@ class LoggingStartupTest {
                 .singleElement().satisfies(line -> assertThat(line).doesNotStartWith("{"));
     }
 
-    @Test
-    void globalOptOutKeepsBootsLoggingAndBannerDefaults(CapturedOutput output, @TempDir Path tempDir)
+    @ParameterizedTest
+    @ValueSource(strings = {"false", "off", "on", "unexpected"})
+    void globalOptOutKeepsBootsLoggingAndBannerDefaults(String enabled, CapturedOutput output, @TempDir Path tempDir)
             throws IOException {
         Path logFile = tempDir.resolve("opt-out.log");
         var application = new SpringApplication(Application.class);
         application.setWebApplicationType(WebApplicationType.NONE);
-        try (var context = application.run("--contentgrid.logging.enabled=false", "--logging.file.name=" + logFile)) {
+        try (var context = application.run("--contentgrid.logging.enabled=" + enabled,
+                "--logging.file.name=" + logFile)) {
             var environment = context.getEnvironment();
             assertThat(environment.getProperty("logging.config")).isNull();
             assertThat(environment.getProperty("logging.structured.format.console")).isNull();

@@ -36,7 +36,7 @@ class NettyAccessLoggingIntegrationTest {
 
     @ParameterizedTest(name = "main={0}, management={1}")
     @MethodSource("listenerSettings")
-    void emitsAccessRecordsOnlyForEnabledListeners(boolean main, boolean management, List<AccessRecord> expected)
+    void emitsAccessRecordsOnlyForEnabledListeners(String main, String management, List<AccessRecord> expected)
             throws Exception {
         var events = new ConcurrentLinkedQueue<ILoggingEvent>();
         var appender = new AppenderBase<ILoggingEvent>() {
@@ -84,10 +84,12 @@ class NettyAccessLoggingIntegrationTest {
         var main = new AccessRecord("main", "/missing", 404);
         var management = new AccessRecord("management", "/actuator/info", 200);
         return Stream.of(
-                Arguments.of(false, false, List.of()),
-                Arguments.of(true, false, List.of(main)),
-                Arguments.of(false, true, List.of(management)),
-                Arguments.of(true, true, List.of(main, management)));
+                Arguments.of("false", "false", List.of()),
+                Arguments.of("true", "false", List.of(main)),
+                Arguments.of("false", "true", List.of(management)),
+                Arguments.of("TRUE", "TrUe", List.of(main, management)),
+                Arguments.of("on", "1", List.of()),
+                Arguments.of("unexpected", "unexpected", List.of()));
     }
 
     @Test
@@ -123,6 +125,7 @@ class NettyAccessLoggingIntegrationTest {
     private static AccessRecord accessRecord(ContentGridStructuredLogFormatter formatter, ILoggingEvent event) {
         var record = JSON.readTree(formatter.format(event));
         assertThat(record.path("type").asString()).isEqualTo("access");
+        assertThat(record.has("thread")).isFalse();
         return new AccessRecord(record.path("server").asString(), record.path("requestUri").asString(),
                 record.path("responseStatus").intValue());
     }

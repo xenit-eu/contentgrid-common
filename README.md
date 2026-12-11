@@ -25,19 +25,19 @@ The Boot 4 starter defaults to newline-delimited JSON on stdout with Logback. No
 Custom Logback configurations and explicit logging settings take precedence. Set `contentgrid.logging.enabled=false`
 to opt out. Boot 3 is unchanged.
 
-#### Access logging (Reactor Netty only)
+#### Access logging
 
-Structured access logs are off by default and are not supported on Tomcat. Enable each Reactor Netty port separately:
+Structured access logs are off by default. Enable each port separately:
 
 - **Main:** `contentgrid.logging.access.main.enabled=true`
 - **Separate Actuator management port:** `contentgrid.logging.access.management.enabled=true`
 
-These properties override Netty's JVM access-log flag while ContentGrid logging is enabled. Each completed response
-produces one access event on an enabled port. If both listeners share a port, only the main setting applies.
+If both listeners share a port, only the main setting applies. When set, the global and per-port switches
+match only `true` (case-insensitive).
 
 The default console formatter renders these events as JSON. If you supply your own logging configuration, route
 `contentgrid.http.server.AccessLog` to `ContentGridStructuredLogFormatter`, or leave both switches off.
-Set `contentgrid.logging.enabled=false` to disable the ContentGrid integration and leave native Netty logging untouched.
+Set `contentgrid.logging.enabled=false` to disable the ContentGrid integration and leave native access logging untouched.
 
 #### JSON fields
 
@@ -48,7 +48,7 @@ Set `contentgrid.logging.enabled=false` to disable the ContentGrid integration a
 | `component` | Both | `spring.application.name`, if set. |
 | `loggerName` | Application | Logger name. |
 | `severity` | Application | Log level: "TRACE", "DEBUG", "INFO", "WARN", "ERROR" or "FATAL"|
-| `thread` | Application | Thread name. |
+| `thread` | Application, Tomcat access | Name of the thread that emitted the log event. |
 | `shortMessage` | Application | Formatted message without the stack trace. |
 | `fullMessage` | Application | Formatted message, including any exception, causes, and suppressed exceptions. |
 | `context` | Application | Nested key-value context, such as trace IDs, when present. |

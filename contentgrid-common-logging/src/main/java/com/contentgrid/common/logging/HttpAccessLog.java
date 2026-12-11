@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * The record only uses Java types so it can be loaded without Reactor Netty. Its timestamp is the request arrival
  * time in Unix seconds; the formatter uses the log event's time for the JSON timestamp.
+ * The optional thread name identifies the thread that emitted the event.
  */
 public record HttpAccessLog(
         BigDecimal timestamp,
@@ -17,7 +18,8 @@ public record HttpAccessLog(
         String requestUri,
         @Nullable String request,
         @Nullable String remoteAddr,
-        Server server
+        Server server,
+        @Nullable String thread
 ) {
     /** Logger used for ContentGrid structured access events. */
     public static final String CONTENTGRID_ACCESS_LOGGER = "contentgrid.http.server.AccessLog";
@@ -28,6 +30,11 @@ public record HttpAccessLog(
     public HttpAccessLog(BigDecimal timestamp, BigDecimal requestTime, int responseStatus, String requestMethod,
             String requestUri, @Nullable String request, @Nullable String remoteAddr) {
         this(timestamp, requestTime, responseStatus, requestMethod, requestUri, request, remoteAddr, Server.MAIN);
+    }
+
+    public HttpAccessLog(BigDecimal timestamp, BigDecimal requestTime, int responseStatus, String requestMethod,
+            String requestUri, @Nullable String request, @Nullable String remoteAddr, Server server) {
+        this(timestamp, requestTime, responseStatus, requestMethod, requestUri, request, remoteAddr, server, null);
     }
 
     public enum Server {
