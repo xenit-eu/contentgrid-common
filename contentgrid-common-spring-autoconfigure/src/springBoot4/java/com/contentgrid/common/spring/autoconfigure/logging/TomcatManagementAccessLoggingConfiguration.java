@@ -21,7 +21,8 @@ import org.springframework.core.env.Environment;
 class TomcatManagementAccessLoggingConfiguration {
 
     @Bean
-    WebServerFactoryCustomizer<ConfigurableTomcatWebServerFactory> tomcatManagementAccessLogCustomizer(Environment environment) {
+    WebServerFactoryCustomizer<ConfigurableTomcatWebServerFactory> contentgridTomcatManagementAccessLogCustomizer(
+            Environment environment) {
         boolean enabled = environment.getProperty("contentgrid.logging.access.management.enabled", Boolean.class, false);
         return factory -> {
             if (enabled) {
