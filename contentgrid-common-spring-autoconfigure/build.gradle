@@ -78,7 +78,11 @@ testing {
             useJUnitJupiter()
 
             dependencies {
-                implementation project()
+                implementation(project()) {
+                    capabilities {
+                        requireFeature('spring-boot-4')
+                    }
+                }
                 implementation platform(springBootBom)
                 implementation 'org.springframework.boot:spring-boot-starter-webflux'
                 implementation 'org.springframework.boot:spring-boot-starter-actuator'

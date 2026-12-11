@@ -4,15 +4,17 @@ This library provides common conventions for ContentGrid Spring Boot application
 
 ## Usage
 
-This library requires Spring Boot 4.
+This library requires Spring Boot 4. In Gradle, select the Boot 4 capability explicitly:
 
 ```groovy
 dependencies {
-    implementation 'com.contentgrid.common:contentgrid-common-spring-boot-starter'
+    implementation('com.contentgrid.common:contentgrid-common-spring-boot-starter') {
+        capabilities {
+            requireFeature('spring-boot-4')
+        }
+    }
 }
 ```
-
-When upgrading from a release with Boot-specific variants, remove the `requireFeature('spring-boot-4')` selector.
 
 ## Conventions
 

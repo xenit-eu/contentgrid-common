@@ -7,7 +7,11 @@ description = "Starter used to apply ContentGrid common opinions to Spring Boot 
 
 dependencies {
     api project(':contentgrid-common-spring-actuators')
-    implementation project(':contentgrid-common-spring-autoconfigure')
+    implementation(project(':contentgrid-common-spring-autoconfigure')) {
+        capabilities {
+            requireFeature('spring-boot-4')
+        }
+    }
     runtimeOnly project(':contentgrid-common-logging')
 
     testImplementation platform(springBootBom)
