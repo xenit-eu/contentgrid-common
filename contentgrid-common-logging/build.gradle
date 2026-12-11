@@ -6,12 +6,12 @@ plugins {
 description = "Structured JSON log formatting and Logback configuration for ContentGrid Spring Boot services"
 
 dependencies {
-    compileOnly platform('org.springframework.boot:spring-boot-dependencies:4.0.7')
+    compileOnly platform(springBootBom)
     compileOnly 'org.springframework.boot:spring-boot'
     compileOnly 'ch.qos.logback:logback-classic'
     compileOnly 'org.jspecify:jspecify'
 
-    testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.0.7')
+    testImplementation platform(springBootBom)
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'tools.jackson.core:jackson-databind'
 

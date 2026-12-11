@@ -4,6 +4,9 @@ plugins {
     id "com.diffplug.spotless" apply false
 }
 
+ext.springBootVersion = '4.0.7'
+ext.springBootBom = "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+
 sonar {
     properties {
         property "sonar.projectKey", "xenit-eu_contentgrid-common"

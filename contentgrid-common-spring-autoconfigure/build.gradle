@@ -2,97 +2,100 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'io.freefair.lombok'
-    id 'spring-boot-multi-version'
 }
 
 description = "Autoconfiguration to apply ContentGrid common configuration to Spring Boot services"
 
 dependencies {
-    commonImplementation 'org.springframework.boot:spring-boot-autoconfigure'
-    commonImplementation project(':contentgrid-common-spring-actuators')
+    implementation "org.springframework.boot:spring-boot-autoconfigure:${springBootVersion}"
+    implementation project(':contentgrid-common-spring-actuators')
+
+    compileOnly platform(springBootBom)
 
     // ActuatorEndpointsWebSecurityAutoConfiguration
-    commonCompileOnly 'org.springframework.boot:spring-boot-actuator-autoconfigure'
-    commonCompileOnly 'org.springframework.security:spring-security-web'
-    commonCompileOnly 'org.springframework.security:spring-security-config'
-    commonCompileOnly 'jakarta.servlet:jakarta.servlet-api'
-
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-security'
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-micrometer-metrics'
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-health'
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-actuator'
+    compileOnly 'org.springframework.boot:spring-boot-actuator-autoconfigure'
+    compileOnly 'org.springframework.boot:spring-boot-actuator'
+    compileOnly 'org.springframework.boot:spring-boot-health'
+    compileOnly 'org.springframework.boot:spring-boot-micrometer-metrics'
+    compileOnly 'org.springframework.boot:spring-boot-security'
+    compileOnly 'org.springframework.security:spring-security-web'
+    compileOnly 'org.springframework.security:spring-security-config'
+    compileOnly 'jakarta.servlet:jakarta.servlet-api'
 
     // MultiTenantOAuth2ResourceServerAutoConfiguration
-    commonCompileOnly 'org.springframework.security:spring-security-oauth2-resource-server'
-
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-security-oauth2-resource-server'
-
+    compileOnly 'org.springframework.security:spring-security-oauth2-resource-server'
+    compileOnly 'org.springframework.boot:spring-boot-security-oauth2-resource-server'
 
     // DisconnectedClientHandlingWebMvcAutoConfiguration
-    commonCompileOnly 'org.springframework:spring-webmvc'
-
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-webmvc'
+    compileOnly 'org.springframework:spring-webmvc'
+    compileOnly 'org.springframework.boot:spring-boot-webmvc'
 
     // FlywayPostgresAutoConfiguration
-    commonCompileOnly 'org.flywaydb:flyway-core'
-    commonCompileOnly 'org.flywaydb:flyway-database-postgresql'
-
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-flyway'
+    compileOnly 'org.flywaydb:flyway-core'
+    compileOnly 'org.flywaydb:flyway-database-postgresql'
+    compileOnly 'org.springframework.boot:spring-boot-flyway'
 
     // Structured application and access logging
-    springBoot4CompileOnly project(':contentgrid-common-logging')
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-reactor-netty'
-    springBoot4CompileOnly 'io.projectreactor.netty:reactor-netty-http'
-    springBoot4CompileOnly 'org.springframework.boot:spring-boot-tomcat'
-    springBoot4CompileOnly 'org.slf4j:slf4j-api'
+    compileOnly project(':contentgrid-common-logging')
+    compileOnly 'org.springframework.boot:spring-boot-reactor-netty'
+    compileOnly 'io.projectreactor.netty:reactor-netty-http'
+    compileOnly 'org.springframework.boot:spring-boot-tomcat'
+    compileOnly 'org.slf4j:slf4j-api'
 
-    // Tests
-    commonTestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation platform(springBootBom)
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    // Application dependencies
-    commonTestImplementation 'org.springframework.boot:spring-boot-starter-security'
-    commonTestImplementation 'org.springframework.boot:spring-boot-starter-actuator'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security'
+    testImplementation 'org.springframework.boot:spring-boot-starter-actuator'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'io.micrometer:micrometer-registry-prometheus'
 
-    springBoot3TestImplementation 'org.springframework.boot:spring-boot-starter-web'
-    springBoot4TestImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
-
-    //  MultiTenantOAuth2ResourceServerAutoConfigurationTest
-    commonTestImplementation 'org.springframework.security:spring-security-oauth2-jose'
-    commonTestImplementation 'org.springframework.boot:spring-boot-starter-security'
-
-    springBoot3TestImplementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-    springBoot4TestImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
-
+    // MultiTenantOAuth2ResourceServerAutoConfigurationTest
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+    testImplementation 'org.springframework.security:spring-security-oauth2-jose'
+    testImplementation 'com.github.tomakehurst:wiremock-jre8-standalone:3.0.1'
 
     // FlywayPostgresAutoConfigurationTest
-    commonTestImplementation 'org.flywaydb:flyway-database-postgresql'
-    commonTestImplementation 'org.springframework.boot:spring-boot-testcontainers'
-    commonTestImplementation 'org.springframework.boot:spring-boot-starter-jdbc'
-    commonTestRuntimeOnly 'org.postgresql:postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-starter-flyway'
+    testImplementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    testImplementation 'org.flywaydb:flyway-database-postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testRuntimeOnly 'org.postgresql:postgresql'
 
-    springBoot3TestImplementation 'org.testcontainers:postgresql'
-    springBoot4TestImplementation 'org.testcontainers:testcontainers-postgresql'
+    // Boot startup and Tomcat access logging tests
+    testImplementation project(':contentgrid-common-logging')
+    testImplementation 'ch.qos.logback:logback-classic'
+    testImplementation 'tools.jackson.core:jackson-databind'
+}
 
-    springBoot3TestImplementation 'org.flywaydb:flyway-core'
-    springBoot4TestImplementation 'org.springframework.boot:spring-boot-starter-flyway'
+testing {
+    suites {
+        reactiveTest(JvmTestSuite) {
+            useJUnitJupiter()
 
-    // Test utilities
-    commonTestImplementation 'org.springframework.security:spring-security-test'
-    commonTestImplementation 'org.springframework.boot:spring-boot-starter-test'
-    commonTestImplementation 'com.github.tomakehurst:wiremock-jre8-standalone:3.0.1'
-    commonTestRuntimeOnly 'org.springframework:spring-webflux' // for WebTestClient
+            dependencies {
+                implementation project()
+                implementation platform(springBootBom)
+                implementation 'org.springframework.boot:spring-boot-starter-webflux'
+                implementation 'org.springframework.boot:spring-boot-starter-actuator'
+                implementation 'org.springframework.boot:spring-boot-starter-test'
+                implementation project(':contentgrid-common-logging')
+                runtimeOnly 'org.junit.platform:junit-platform-launcher'
+            }
+        }
+    }
+}
 
-    springBoot4TestImplementation 'org.springframework.boot:spring-boot-webmvc-test'
+tasks.named('check') {
+    dependsOn testing.suites.reactiveTest
+}
 
-    // Boot startup and optional Netty integration tests
-    springBoot4TestImplementation project(':contentgrid-common-logging')
-    springBoot4TestImplementation 'org.springframework.boot:spring-boot-reactor-netty'
-    springBoot4TestImplementation 'io.projectreactor.netty:reactor-netty-http'
-    springBoot4TestImplementation 'ch.qos.logback:logback-classic'
-    springBoot4TestImplementation 'tools.jackson.core:jackson-databind'
-    springBoot4TestRuntimeOnly 'org.springframework.boot:spring-boot-webflux' // Actuator's reactive management server
-
-    // For actuator endpoint security test; so the prometheus endpoint is available
-    commonTestRuntimeOnly 'io.micrometer:micrometer-registry-prometheus'
-
+tasks.named('jacocoTestReport') {
+    // Include reactive coverage without making either test task run the other.
+    executionData.from(layout.buildDirectory.file('jacoco/reactiveTest.exec'))
+    mustRunAfter tasks.named('reactiveTest')
 }
