@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -37,21 +38,37 @@ class TomcatAccessLoggingIntegrationTest {
     private static final String FORWARDED_ADDRESS = "203.0.113.42";
     private static final String MAIN_ENABLED = "--contentgrid.logging.access.main.enabled=true";
     private static final String MANAGEMENT_ENABLED = "--contentgrid.logging.access.management.enabled=true";
+    private static final AccessRecord MAIN_RECORD = new AccessRecord("main", "GET", MAIN_PATH, 404, FORWARDED_ADDRESS,
+            "GET " + MAIN_PATH + " HTTP/1.1");
+    private static final AccessRecord SHARED_MANAGEMENT_RECORD = new AccessRecord("main", "GET", MANAGEMENT_PATH, 200,
+            "127.0.0.1", "GET " + MANAGEMENT_PATH + " HTTP/1.1");
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("listenerSettings")
     void emitsAccessRecordsOnlyForEnabledListeners(String scenario, WebApplicationType type, boolean separateManagement,
-            List<String> settings, List<AccessRecord> expected, @TempDir Path directory) throws Exception {
+            List<String> settings, List<AccessRecord> expected) throws Exception {
+        assertAccessRecords(type, separateManagement, settings, expected);
+    }
+
+    @Test
+    void nativeFileLogCoexistsWithStructuredAccessLogging(@TempDir Path directory) throws Exception {
+        assertAccessRecords(WebApplicationType.SERVLET, false,
+                List.of(MAIN_ENABLED, "--server.tomcat.accesslog.enabled=true", "--server.tomcat.accesslog.rotate=false",
+                        "--server.tomcat.accesslog.directory=" + directory, "--server.tomcat.accesslog.prefix=tomcat-native",
+                        "--server.tomcat.accesslog.suffix=.log"),
+                List.of(MAIN_RECORD, SHARED_MANAGEMENT_RECORD));
+        assertThat(Files.readString(directory.resolve("tomcat-native.log")))
+                .contains("GET " + MAIN_PATH, "GET " + MANAGEMENT_PATH);
+    }
+
+    private static void assertAccessRecords(WebApplicationType type, boolean separateManagement,
+            List<String> settings, List<AccessRecord> expected) throws Exception {
         var arguments = new ArrayList<>(List.of(
                 "--server.address=127.0.0.1", "--server.port=0", "--server.forward-headers-strategy=native",
                 "--management.endpoints.web.exposure.include=info"));
         arguments.addAll(settings);
         if (separateManagement) {
             arguments.addAll(List.of("--management.server.address=127.0.0.1", "--management.server.port=0"));
-        } else {
-            arguments.addAll(List.of("--server.tomcat.accesslog.enabled=true", "--server.tomcat.accesslog.rotate=false",
-                    "--server.tomcat.accesslog.directory=" + directory, "--server.tomcat.accesslog.prefix=tomcat-native",
-                    "--server.tomcat.accesslog.suffix=.log"));
         }
 
         var events = new ConcurrentLinkedQueue<ILoggingEvent>();
@@ -91,27 +108,20 @@ class TomcatAccessLoggingIntegrationTest {
 
         // Capture through the server shutdown so disabled-listener assertions do not depend on sleeps.
         assertThat(events).map(event -> accessRecord(formatter, event)).containsExactlyInAnyOrderElementsOf(expected);
-        if (!separateManagement) {
-            assertThat(Files.readString(directory.resolve("tomcat-native.log")))
-                    .contains("GET " + MAIN_PATH, "GET " + MANAGEMENT_PATH);
-        }
     }
 
     private static Stream<Arguments> listenerSettings() {
-        var main = new AccessRecord("main", "GET", MAIN_PATH, 404, FORWARDED_ADDRESS, "GET " + MAIN_PATH + " HTTP/1.1");
         var management = new AccessRecord("management", "GET", MANAGEMENT_PATH, 200, "127.0.0.1",
-                "GET " + MANAGEMENT_PATH + " HTTP/1.1");
-        var shared = new AccessRecord("main", "GET", MANAGEMENT_PATH, 200, "127.0.0.1",
                 "GET " + MANAGEMENT_PATH + " HTTP/1.1");
         return Stream.of(
                 Arguments.of("servlet main only", WebApplicationType.SERVLET, true,
-                        List.of("--contentgrid.logging.access.main.enabled=TRUE"), List.of(main)),
+                        List.of(MAIN_ENABLED), List.of(MAIN_RECORD)),
                 Arguments.of("servlet management only", WebApplicationType.SERVLET, true,
                         List.of(MANAGEMENT_ENABLED), List.of(management)),
                 Arguments.of("reactive main and management", WebApplicationType.REACTIVE, true,
-                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(main, management)),
-                Arguments.of("shared port alongside the native log", WebApplicationType.SERVLET, false,
-                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(main, shared)),
+                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(MAIN_RECORD, management)),
+                Arguments.of("shared port", WebApplicationType.SERVLET, false,
+                        List.of(MAIN_ENABLED, MANAGEMENT_ENABLED), List.of(MAIN_RECORD, SHARED_MANAGEMENT_RECORD)),
                 Arguments.of("aliases do not enable either listener", WebApplicationType.SERVLET, true,
                         List.of("--contentgrid.logging.access.main.enabled=on",
                                 "--contentgrid.logging.access.management.enabled=1"), List.of()),
