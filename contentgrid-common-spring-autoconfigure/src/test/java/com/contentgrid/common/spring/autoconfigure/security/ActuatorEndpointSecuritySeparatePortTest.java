@@ -22,6 +22,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
+/**
+ * Verifies actuator endpoint security when the management server runs on a separate port.
+ * <p>
+ * When a separate management port is configured, network-level isolation protects it.
+ * All configured actuator endpoints are accessible on the management port.
+ */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
         "management.server.port=0",
         "spring.autoconfigure.exclude="+ TestApplication.AUTOCONF_DATABASE
