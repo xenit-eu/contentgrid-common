@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Bean;
 
 @AutoConfiguration
 @AutoConfigureBefore(FlywayAutoConfiguration.class)
-@ConditionalOnClass({Flyway.class, PostgreSQLConfigurationExtension.class})
+@ConditionalOnClass({Flyway.class, PostgreSQLConfigurationExtension.class, FlywayConfigurationCustomizer.class})
 public class FlywayPostgresAutoConfiguration {
 
     /**
