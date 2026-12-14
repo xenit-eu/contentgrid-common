@@ -1,41 +1,50 @@
-name: build
+name: Diagnose Reckon after Sonar
 on:
   push:
-  pull_request:
+    branches:
+      - diagnostic/reckon-v020
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: "build"
+  diagnose:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7
         with:
+          ref: refs/tags/v0.2.0
           fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
           distribution: liberica
           java-version: 21
           cache: gradle
+      - name: Confirm the original release commit
+        run: |
+          test "$(git rev-parse HEAD)" = "8e85e5dc339a4067cb307558d8a5bd1615ade74a"
+          git tag --points-at HEAD
+          git --no-optional-locks status --porcelain=v1 --untracked-files=all
       - name: Generate Javadoc
         run: ./gradlew javadoc
       - name: Build and Test
         run: ./gradlew check
-      - name: Upload test reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-reports
-          path: '**/build/reports'
+      - name: Git status before Sonar
+        run: git --no-optional-locks status --porcelain=v1 --untracked-files=all
       - name: Sonar analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ./gradlew sonar -i
-      - name: Publish to maven central
-        if: ${{ github.ref == 'refs/heads/main' || startswith(github.ref, 'refs/tags/') }}
-        env:
-          SIGNING_PRIVATE_KEY: ${{ secrets.MAVEN_CENTRAL_GPG_KEY }}
-          SIGNING_PASSWORD: ${{ secrets.MAVEN_CENTRAL_GPG_PASSWORD }}
-          ORG_GRADLE_PROJECT_mavenCentralPublishUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPublishPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-        run: ./gradlew publish
+      - name: Compare Git status and Reckon version after Sonar
+        if: ${{ always() }}
+        run: |
+          rc=0
+          ./gradlew --offline --console=plain --info --dry-run publish \
+            -PmavenCentralPublishUsername=DRY_RUN_NO_NETWORK -PmavenCentralPublishPassword=DRY_RUN_NO_NETWORK || rc=$?
+          echo 'HEAD and tags after Sonar:'
+          git rev-parse HEAD
+          git tag --points-at HEAD
+          echo 'Git status after Sonar:'
+          git --no-optional-locks status --porcelain=v1 --untracked-files=all
+          exit "$rc"
