@@ -4,6 +4,9 @@ plugins {
     id "com.diffplug.spotless" apply false
 }
 
+ext.springBootVersion = '4.0.7'
+ext.springBootBom = "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+
 sonar {
     properties {
         property "sonar.projectKey", "xenit-eu_contentgrid-common"
@@ -50,5 +53,17 @@ allprojects {
 
     pluginManager.withPlugin('maven-publish') {
         apply from: "${rootDir}/gradle/publish.gradle"
+    }
+}
+
+configure([project(':contentgrid-common-spring-autoconfigure'), project(':contentgrid-common-spring-boot-starter')]) { bootProject ->
+    bootProject.pluginManager.withPlugin('java-library') {
+        bootProject.configurations.matching {
+            it.name in ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements']
+        }.configureEach {
+            // Require explicit Boot version selection and keep Boot variants mutually exclusive.
+            outgoing.capability("${bootProject.group}:${bootProject.name}-spring-boot-4:${bootProject.version}")
+            outgoing.capability("${bootProject.group}:${bootProject.name}-spring-boot-support:${bootProject.version}")
+        }
     }
 }

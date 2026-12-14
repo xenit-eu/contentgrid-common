@@ -4,8 +4,7 @@ This library provides common conventions for ContentGrid Spring Boot application
 
 ## Usage
 
-This library is published for Spring Boot 3 and 4. When depending on this library, you need to select the correct
-variant.
+This library requires Spring Boot 4. In Gradle, select the Boot 4 capability explicitly:
 
 ```groovy
 dependencies {
@@ -23,7 +22,7 @@ dependencies {
 
 The Boot 4 starter defaults to newline-delimited JSON on stdout with Logback. No extra dependency is needed.
 Custom Logback configurations and explicit logging settings take precedence. Set `contentgrid.logging.enabled=false`
-to opt out. Boot 3 is unchanged.
+to opt out.
 
 #### Access logging
 
