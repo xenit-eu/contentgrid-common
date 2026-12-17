@@ -23,10 +23,12 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
-import org.springframework.boot.security.oauth2.server.resource.autoconfigure.servlet.OAuth2ResourceServerAutoConfiguration;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.assertj.AssertableWebApplicationContext;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.tomcat.autoconfigure.servlet.TomcatServletWebServerAutoConfiguration;
@@ -77,6 +79,7 @@ class MultiTenantOAuth2ResourceServerAutoConfigurationTest {
                         SecurityAutoConfiguration.class,
                         ServletWebSecurityAutoConfiguration.class,
                         OAuth2ResourceServerAutoConfiguration.class,
+                        OAuth2ResourceServerWebSecurityAutoConfiguration.class,
                         MultiTenantOAuth2ResourceServerAutoConfiguration.class
                 ));
     }
@@ -222,6 +225,29 @@ class MultiTenantOAuth2ResourceServerAutoConfigurationTest {
                             .hasSingleBean(SecurityFilterChain.class);
                     assertThat(getBearerTokenFilter(context)).isNotNull();
                 });
+    }
+
+    @Test
+    void trustedJwtIssuersTakePrecedenceOverDefaultResourceServer() {
+        this.createContextRunner()
+                .withPropertyValues(
+                        "contentgrid.security.oauth2.trusted-jwt-issuers[0]=https://jwk-oidc-issuer-location.com",
+                        "spring.security.oauth2.resourceserver.jwt.issuer-uri=https://jwk-oidc-issuer-location.com")
+                .run(context -> assertThat(context)
+                        .hasNotFailed()
+                        .hasSingleBean(JwtDecoder.class)
+                        .hasSingleBean(SecurityFilterChain.class)
+                        .hasBean("jwtIssuerSecurityFilterChain"));
+    }
+
+    /**
+     * The ordering is declared by class name, so the compiler does not notice when Spring Boot moves the class.
+     */
+    @Test
+    void orderedBeforeResourceServerWebSecurityAutoConfiguration() {
+        assertThat(MultiTenantOAuth2ResourceServerAutoConfiguration.class.getAnnotation(AutoConfiguration.class)
+                .beforeName())
+                .contains(OAuth2ResourceServerWebSecurityAutoConfiguration.class.getName());
     }
 
     private Filter getBearerTokenFilter(AssertableWebApplicationContext context) {

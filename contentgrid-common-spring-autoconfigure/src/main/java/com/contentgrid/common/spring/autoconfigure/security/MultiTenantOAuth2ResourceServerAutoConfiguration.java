@@ -18,7 +18,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @AutoConfiguration(
         before = { SecurityAutoConfiguration.class },
         beforeName = {
-                // string, because spring-boot-security-oauth2-resource-server is not required to be on the classpath
+                // strings, because spring-boot-security-oauth2-resource-server is not required to be on the classpath
+                // Spring Boot 4.1+
+                "org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration",
+                // Spring Boot 4.0
                 "org.springframework.boot.security.oauth2.server.resource.autoconfigure.servlet.OAuth2ResourceServerAutoConfiguration"
         }
 )
