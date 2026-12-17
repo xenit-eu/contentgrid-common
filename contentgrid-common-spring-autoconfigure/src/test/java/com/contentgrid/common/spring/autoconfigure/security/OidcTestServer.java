@@ -2,7 +2,6 @@ package com.contentgrid.common.spring.autoconfigure.security;
 
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.http.Request;
@@ -17,6 +16,7 @@ import lombok.NonNull;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 class OidcTestServer {
@@ -80,7 +80,7 @@ class OidcTestServer {
 
     @SneakyThrows
     private String json(Object object) {
-        return new ObjectMapper().writeValueAsString(object);
+        return new JsonMapper().writeValueAsString(object);
     }
 
     void reset() {
